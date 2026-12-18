@@ -2,6 +2,66 @@
 
 All notable changes to this package are documented in this file.
 
+## 0.7.0 (unreleased)
+
+**In short.** The node moves onto n8n 3 and onto what IBM changed since 0.6.1. Node version 3,
+now the default, sets the cost limit in resource units, the unit IBM has billed in since November
+2026. Three options fields refuse a value their dropdown does not offer. The toolchain is the one
+n8n 3 ships, CI runs on Node 26 LTS, every Dependabot pull request can install again, and the
+retired website is gone.
+
+### Added
+
+- **Node version 3: Set Cost Limit in resource units.** **Cost Limit (RU)**, `instanceLimitRu`,
+  takes any number above 0, default 10, the RU equivalent of the 10 minutes an Open plan instance
+  starts with. It is sent as `instance_limit_ru` alone and read back as `instanceLimitRu`, and
+  Clear Limit sends `instance_limit_ru: null`. IBM deprecated `instance_limit_seconds`, refuses a
+  request carrying both fields and says not to convert between them, so versions 1 and 2 keep
+  **Cost Limit (Seconds)** and `instanceLimitSeconds`. `sessionMode` shows on versions 2 and 3.
+
+### Changed
+
+- **Group By**, the noise learner **Twirling Strategy** and both **Trigger On** fields refuse a
+  value their dropdown does not offer, before any request; an empty value keeps the default. An
+  unknown Trigger On used to leave a trigger that never fired, or one that fired on every failure.
+- The **QPY Circuit** field says that IBM has refused QPY older than version 13, which Qiskit 1.3
+  introduced, since November 2026.
+- README and llms-full.txt read usage from the `_ru` fields and `usage.value`. llms-full.txt lists
+  `ibm_marrakesh` as retired on 2026-12-15 and adds `ibm_chicago`, a second Nighthawk r2.
+- The docs follow n8n 3: Node 26 LTS for n8n 3.6 and later, unverified community packages off by
+  default, a pinned version and checksum for installs through `N8N_COMMUNITY_PACKAGES`, local
+  development through the Docker image, and `npm view n8n-workflow@stable version` in place of
+  `npm view n8n`, which stays at the last 2.x release now that n8n is no longer on npm.
+
+### Removed
+
+- The website, `website/`, its workflow and its Dependabot entry: its subdomain is retired.
+  `homepage` points at the README on GitHub.
+
+### Dependencies
+
+- `n8n-workflow` 2.42.2 to 3.6.2, the version n8n 3.6.8 ships; `@n8n/node-cli` 0.51.3 to 1.6.5 and
+  the community nodes ruleset 0.35.0 to 1.7.1; vitest and its coverage 5.1.2, prettier 3.10.3,
+  typescript-eslint 8.76.0, @types/node 26.6.12 and globals 17.15.0. eslint stays at 9.29.0, which
+  the ruleset requires exactly, and TypeScript at 6.0.3, since typescript-eslint stops below 6.1.
+- The lockfile carries the fixed vite 8.4.4, cross-spawn 7.1.2, undici 7.30.5, follow-redirects
+  1.16.3 and handlebars 4.7.10, which close 13 of the 14 open Dependabot alerts, the three critical
+  ones among them. `npm audit` goes from 43 findings, 4 critical, to 39, none critical: 14
+  advisories on 8 packages, every one behind a pin in the n8n tooling or in `n8n-workflow`, which
+  SECURITY.md lists. The fourteenth alert, on minimatch, waits on n8n.
+- CI installs npm 11 on every Node version, so a lockfile written by npm 11, a Dependabot one
+  included, installs on Node 22 too. CI runs on Node 22, 24 and 26, and publish and scan on 26.
+
+### Testing
+
+- `npm run lint`, `npx --no -- n8n-node lint`, `npm run format:check`, `npm run build` and `npm
+  run test:coverage` pass: 1181 tests in 25 files, 100 for statements, branches, functions and
+  lines, on Node 24 and 26, and in a node:22 container with npm 11 at the path GitHub Actions uses.
+- Live on n8n 3.6.8, recorded in TESTING.md: the published 0.6.1 installed from the verified
+  listing, its four node types and the credential registered, the connection test passed, and all
+  seventeen read operations and the trigger worked. Node version 3 loaded in the same n8n as a
+  custom extension. No job was submitted, and Set Cost Limit has not run live on version 3.
+
 ## 0.6.1 (2026-10-07)
 
 **In short.** No change to what the node does: the compiled `dist` is byte for byte the one 0.6.0
