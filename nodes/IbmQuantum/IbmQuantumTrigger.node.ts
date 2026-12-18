@@ -74,8 +74,7 @@ export class IbmQuantumTrigger implements INodeType {
 				default: 50,
 				description: 'Max number of results to return',
 			},
-			// Optional on purpose, and kept at the top level: moving it into a collection changes its
-			// path, which needs a new trigger version (see AGENTS.md).
+			// Moving it into a collection would break saved workflows.
 			// eslint-disable-next-line @n8n/community-nodes/non-required-fields-in-collection
 			{
 				displayName: 'Tags',

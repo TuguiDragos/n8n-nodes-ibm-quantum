@@ -13,8 +13,7 @@ import { checkApiVersion, enrichApiError, getBaseUrl } from './transport';
 // so the bound is applied here where both triggers pass through.
 export const MAX_POLL_LIMIT = 200;
 
-// The values of the two Trigger On dropdowns, which tests/metadata.test.ts holds equal to the
-// options each trigger offers.
+// Must match the Trigger On dropdowns. A test checks it.
 export const STATUS_FILTERS = ['any', 'canceled', 'completed', 'failed', 'failedOrCanceled'];
 export const ERROR_FILTERS = ['any', 'canceled', 'failed'];
 

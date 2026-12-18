@@ -75,9 +75,7 @@ function mapGate(
 	return { gate, targets: qubits, controls: [], params };
 }
 
-// Far above any announced QPU (the largest today, Nighthawk r2, has 458 physical qubits, 120 of them
-// programmable), so this only stops a runaway expression from emitting a register no backend can
-// accept.
+// Far above the largest QPU today (458 physical qubits). It only stops a runaway expression.
 export const MAX_REGISTER_SIZE = 4096;
 
 // The UI minimum is only a hint. An expression can inject any value, so validate register
@@ -305,11 +303,8 @@ export function requireBoolean(
 	return optionalBoolean(value, label, node, itemIndex) ?? fallback;
 }
 
-// An options field is a hint as well: an expression hands over whatever it produced. A value that
-// is not there, or text that is empty, keeps the field's own default, the release-wide rule; anything
-// else must be one of the values the dropdown offers, compared exactly. Group By and Twirling
-// Strategy sent any other value to IBM, whose refusal names no field, and a Trigger On it did not
-// know left a trigger that never fired, or fired on every failure, without a word.
+// An expression can put anything in an options field. Empty keeps the default, and anything the
+// dropdown does not offer is refused before the request.
 export function optionalOption(
 	value: unknown,
 	label: string,
@@ -339,8 +334,7 @@ export function requireOption(
 	return optionalOption(value, label, allowed, node, itemIndex) ?? fallback;
 }
 
-// The values of the Group By and Twirling Strategy dropdowns, which tests/metadata.test.ts holds
-// equal to the options descriptions.ts offers.
+// Must match the dropdowns in descriptions.ts. A test checks it.
 export const GROUP_BY_VALUES = ['backend', 'instance', 'plan', 'subscription_id', 'user_id'];
 export const TWIRLING_STRATEGIES = ['active', 'active-accum', 'active-circuit', 'all'];
 
@@ -2901,9 +2895,7 @@ function requireCostLimit(value: unknown, node: INode, itemIndex: number): numbe
 	}
 }
 
-// Resource units are a float, so any number above zero is a limit. Zero is refused with the rest
-// rather than sent: a cap of nothing is never what an empty expression meant, and the Clear Limit
-// switch is the one way to remove the cap.
+// RUs can be decimals. Zero is refused, because only Clear Limit removes the cap.
 function requireResourceUnits(value: unknown, node: INode, itemIndex: number): number {
 	const refusal = new NodeOperationError(
 		node,
@@ -2941,8 +2933,7 @@ async function setCostLimit(
 		node,
 		itemIndex,
 	);
-	// Version 3 writes resource units, earlier versions seconds. IBM accepts either field but refuses
-	// a request that carries both, so each version sends its own and reads the same one back.
+	// IBM refuses a request that sends both fields, so each version sends only its own.
 	const inResourceUnits = node.typeVersion >= 3;
 	const field = inResourceUnits ? 'instance_limit_ru' : 'instance_limit_seconds';
 	const limit = clearLimit

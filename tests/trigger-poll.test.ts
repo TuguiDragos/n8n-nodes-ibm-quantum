@@ -151,9 +151,7 @@ describe('IbmQuantumTrigger.poll deduplication', () => {
 	});
 });
 
-// Trigger On used to be read as whatever string arrived, and the matcher's last branch compares it
-// with the job status, so an unknown value such as "Completed" never matched anything: the trigger
-// polled forever and never fired, with nothing to say why.
+// An unknown Trigger On used to leave the trigger silently never firing.
 describe('IbmQuantumTrigger.poll Trigger On', () => {
 	const finished = { jobs: [{ id: 'j1', status: 'Completed' }] };
 

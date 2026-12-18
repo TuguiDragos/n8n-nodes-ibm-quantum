@@ -1099,9 +1099,7 @@ describe('handleAccount Set Cost Limit (Resource Controller)', () => {
 	});
 });
 
-// IBM deprecated instance_limit_seconds for instance_limit_ru in November 2026, accepts either,
-// refuses a request carrying both, and says not to convert between them. Version 3 writes RUs;
-// versions 1 and 2 keep the seconds their saved workflows were written in.
+// Version 3 uses resource units, and versions 1 and 2 keep seconds.
 describe('handleAccount Set Cost Limit on version 3, in resource units', () => {
 	const CRN_CTX = { ...TEST_CTX, instanceCrn: TEST_CRN };
 	const ruBody = {

@@ -133,7 +133,6 @@ describe('IbmQuantumErrorTrigger.poll wiring (TEST-08)', () => {
 		expect((await errorPoll(makeErrorContext(canceled, 'canceled')))![0][0].json.jobId).toBe('c1');
 	});
 
-	// An unknown errorFilter fell through isErrorStatus to "fire on every failure or cancel".
 	it('keeps both endings for an empty Trigger On, and refuses one it does not know', async () => {
 		const failed = [{ id: 'f1', state: { status: 'Failed' } }];
 		for (const errorFilter of [null, '', ' ']) {

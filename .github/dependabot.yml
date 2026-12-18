@@ -35,11 +35,8 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: "@vitest/coverage-v8"
         update-types: [version-update:semver-major]
-      # The node targets the n8n v3 line; a v4 major is a deliberate, manual migration. Minor
-      # bumps still need a manual check, since `beta` runs ahead of what n8n's stable release
-      # ships: confirm the proposed version is `npm view n8n-workflow@stable version` before
-      # merging. `npm view n8n` no longer answers it, because n8n stopped publishing itself to npm
-      # with 3.0 and the `n8n` package stays at the last 2.x release.
+      # The node targets n8n 3, so a v4 major is a manual migration. Before merging a minor bump,
+      # compare it with npm view n8n-workflow@stable version, since n8n is no longer on npm.
       - dependency-name: n8n-workflow
         update-types: [version-update:semver-major]
   - package-ecosystem: github-actions

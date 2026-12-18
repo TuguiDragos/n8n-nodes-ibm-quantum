@@ -72,7 +72,7 @@ function webhook(path, mode = 'onReceived') {
 function ibm(name, params) {
 	// The node declares the credential as required for every operation (even local circuit
 	// build/import), so always attach it or activation fails validation.
-	// typeVersion 3 is what a new node gets, so QA must exercise that path and not an older one.
+	// typeVersion 3 is what new nodes get, so QA tests that one.
 	return {
 		id: name.replace(/\s+/g, '_'),
 		name,

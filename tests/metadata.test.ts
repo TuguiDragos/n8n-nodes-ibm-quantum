@@ -164,9 +164,7 @@ describe('the publish workflow', () => {
 		expect(publishWorkflow).toContain('gh release view "$GITHUB_REF_NAME"');
 	});
 
-	// Node 22 ships npm 10, which refuses a lockfile npm 11 wrote ("Missing: ignore@... from lock
-	// file"), and Dependabot writes them with npm 11: every one of its pull requests failed the
-	// Node 22 leg until CI put npm 11 on every leg, ahead of the install.
+	// Lockfiles written by npm 11 failed npm ci under npm 10 on Node 22.
 	it('installs npm 11 on every CI leg before npm ci', () => {
 		const install = ci.indexOf('run: npm install -g npm@11');
 		expect(install).toBeGreaterThan(-1);
@@ -364,10 +362,7 @@ describe('documented surface', () => {
 		expect(claim?.[1]).toBe(PACKAGE.version);
 	});
 
-	// n8n 2.36 moved its engines requirement to Node 24 without announcing it, and n8n 3.6 moved it
-	// again, to Node 26 LTS. Four documents here once said "Node.js 22 or 24" as if the versions
-	// were interchangeable. They are hand-written, so this pins the wording that replaced it, and
-	// the CI leg that runs on the version current n8n requires.
+	// Pins the runtime wording in the docs and the Node 26 CI leg.
 	it('names Node 26 LTS as the runtime, Node 24 up to n8n 3.5 and Node 22 only for 2.35 and older', () => {
 		for (const text of [readme, llmsFull, agents, contributing]) {
 			expect(text).not.toMatch(/Node(\.js)? 22 or (24|newer)/);
@@ -760,8 +755,6 @@ describe('AI tool exposure', () => {
 		expect(description.defaultVersion).toBe(3);
 	});
 
-	// The options fields an expression can set are checked against these lists, so a value added to
-	// a dropdown and not to its list would be refused although the UI offers it.
 	it('checks every options field an expression can set against the values its dropdown offers', () => {
 		type Field = { name: string; options?: Array<{ value?: unknown; options?: unknown }> };
 		const valuesOf = (fields: Field[], name: string) =>
@@ -781,9 +774,7 @@ describe('AI tool exposure', () => {
 		).toEqual([...ERROR_FILTERS].sort());
 	});
 
-	// A parameter n8n does not display is dropped from the node's parameters before execute() runs,
-	// so a version left out of a gate silently reads the handler's fallback instead of what the user
-	// chose: sessionMode gated on [2] alone would have kept every version 3 session on batch.
+	// n8n drops a parameter a version does not show, so a missing version would use the default.
 	it('shows each versioned parameter on exactly the versions that read it', () => {
 		const versionsOf = (name: string) =>
 			nodeProperties

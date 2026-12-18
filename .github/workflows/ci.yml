@@ -15,9 +15,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    # Node 26 LTS is what current n8n runs on: n8n 3.6 and later declare engines.node >=26. Node 24
-    # stays for n8n 2.36 up to 3.5, which declare >=24, and Node 22 because engines.node here is
-    # still >=22 and n8n 2.35 and older run on it. Drop 22 from the matrix only when engines moves.
+    # Node 26 for n8n 3.6 and later, 24 for n8n 2.36 to 3.5, and 22 while engines.node allows it.
     strategy:
       fail-fast: false
       matrix:
@@ -28,10 +26,7 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
-      # Node 22 ships npm 10, and npm 10 and npm 11 read the optional peers deep in the
-      # @n8n/node-cli tree differently: a lockfile npm 11 writes, Dependabot's included, fails
-      # npm ci under npm 10 with "Missing: ignore@... from lock file". One npm major on every leg
-      # reads the lockfile one way. 11 rather than latest: Node 26 ships 11, and 12 is a new major.
+      # Node 22 ships npm 10, which rejects lockfiles written by npm 11, Dependabot ones too.
       - name: Use npm 11 on every Node version
         run: npm install -g npm@11
       # isolated-vm is a native transitive dev dependency that is not needed to lint, build

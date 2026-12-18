@@ -39,10 +39,7 @@ export class IbmQuantum implements INodeType {
 		// @n8n/workflow-sdk treats resource, operation and mode as discriminator fields, which is the
 		// likely cause; the community node path was not traced end to end, so this records what was
 		// seen rather than a documented n8n rule. Version 1 stays loadable and unchanged.
-		// Version 3 sets the cost limit in resource units. IBM moved usage from seconds to RUs in
-		// November 2026, deprecated instance_limit_seconds in favour of instance_limit_ru and says not
-		// to convert one into the other, so a limit saved in seconds cannot quietly become RUs:
-		// versions 1 and 2 keep sending seconds for as long as IBM accepts them.
+		// Version 3 sets the cost limit in resource units, as IBM deprecated seconds in November 2026.
 		version: [1, 2, 3],
 		defaultVersion: 3,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',

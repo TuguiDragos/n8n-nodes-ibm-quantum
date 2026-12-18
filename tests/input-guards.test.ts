@@ -21,8 +21,6 @@ import {
 } from '../nodes/IbmQuantum/operations';
 import { fakeNode, jobPost, makeExecuteContext, TEST_CTX, type HttpCall } from './fakeContext';
 
-// An options field an expression set: nothing keeps the default, an offered value passes trimmed,
-// and anything else is refused by name, with the item index when there is one.
 describe('optionalOption and requireOption', () => {
 	const node = fakeNode();
 
