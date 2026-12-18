@@ -161,6 +161,15 @@ describe('the publish workflow', () => {
 		expect(publishWorkflow).toContain('gh release view "$GITHUB_REF_NAME"');
 	});
 
+	// Node 22 ships npm 10, which refuses a lockfile npm 11 wrote ("Missing: ignore@... from lock
+	// file"), and Dependabot writes them with npm 11: every one of its pull requests failed the
+	// Node 22 leg until CI put npm 11 on every leg, ahead of the install.
+	it('installs npm 11 on every CI leg before npm ci', () => {
+		const install = ci.indexOf('run: npm install -g npm@11');
+		expect(install).toBeGreaterThan(-1);
+		expect(install).toBeLessThan(ci.indexOf('npm ci --ignore-scripts'));
+	});
+
 	// prepublishOnly is the last gate in front of the registry, and a publish never goes through
 	// CI, so anything CI runs that it does not run is a check no release has to pass.
 	it('runs every gate CI runs before it publishes', () => {

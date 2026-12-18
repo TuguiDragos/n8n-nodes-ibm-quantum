@@ -28,6 +28,12 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
+      # Node 22 ships npm 10, and npm 10 and npm 11 read the optional peers deep in the
+      # @n8n/node-cli tree differently: a lockfile npm 11 writes, Dependabot's included, fails
+      # npm ci under npm 10 with "Missing: ignore@... from lock file". One npm major on every leg
+      # reads the lockfile one way. 11 rather than latest: Node 26 ships 11, and 12 is a new major.
+      - name: Use npm 11 on every Node version
+        run: npm install -g npm@11
       # isolated-vm is a native transitive dev dependency that is not needed to lint, build
       # or test, so skip install scripts to keep the matrix green on every Node version.
       - run: npm ci --ignore-scripts

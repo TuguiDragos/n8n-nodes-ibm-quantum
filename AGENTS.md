@@ -138,15 +138,15 @@ n8n 2.36 up to 3.5 require Node.js 24, Node.js 22 is enough only for n8n 2.35 an
 - **The `n8n-workflow` pin follows the version n8n stable ships.** It is exact, not a caret, so it
   has to be bumped by hand: check `npm view n8n dependencies.n8n-workflow` weekly, since n8n
   publishes on Tuesdays, and run the whole suite on the new version in the same change.
-- **One lockfile has to satisfy both npm versions CI uses.** CI runs `npm ci` under npm 10 on Node
-  22 and npm 11 on Node 24 and 26, and the two disagree about optional peers: npm 11 leaves out the
-  `ignore` that `@langchain/community`, deep in the `@n8n/node-cli` tree, declares as one, and
-  npm 10 then refuses to install with "Missing: ignore@7.0.12 from lock file" (7.0.9 before
-  0.6.1; the version follows the newest `ignore` 7 release). After any
-  `npm install` on Node 24 or 26, run `npm ci` under Node 22 as well, and if that entry is gone, put
-  `node_modules/@n8n/ai-utilities/node_modules/ignore` back where npm 10 places it. The same split
-  surfaced the other way round before 0.3.3 was tagged, when a lockfile npm 10 wrote lacked the
-  platform binaries npm 11 expects.
+- **CI installs npm 11 on every Node version before `npm ci`.** Node 22 ships npm 10, and npm 10
+  and npm 11 disagree about optional peers: npm 11 leaves out the `ignore` that
+  `@langchain/community`, deep in the `@n8n/node-cli` tree, declares as one, and npm 10 then
+  refuses the lockfile with "Missing: ignore@7.0.18 from lock file" (the version follows the
+  newest `ignore` 7 release). Dependabot writes its lockfiles with npm 11, so every pull request it
+  opened failed the Node 22 leg until CI moved that leg to npm 11 too. Write the lockfile with
+  npm 11 and nothing more. Keep the pin at 11 rather than latest: Node 26 ships npm 11, and npm 12
+  is a new major that could split the lockfile again. The same split surfaced the other way round
+  before 0.3.3 was tagged, when a lockfile npm 10 wrote lacked the platform binaries npm 11 expects.
 - **Lint fails on warnings.** `npm run lint` passes `--max-warnings 0`, because seven rules in the
   ruleset are `warn` rather than `error` and the scanner's verdict counts only errors. Without the
   flag, a deletion that orphaned a file would pass CI green.
