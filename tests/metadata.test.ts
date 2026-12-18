@@ -571,7 +571,7 @@ describe('the example workflow in llms-full.txt', () => {
 		}
 		const ibmNodes = workflow.nodes.filter((node) => node.type === `${PACKAGE.name}.ibmQuantum`);
 		expect(ibmNodes.length).toBeGreaterThan(0);
-		for (const node of ibmNodes) expect(node.typeVersion).toBe(2);
+		for (const node of ibmNodes) expect(node.typeVersion).toBe(3);
 	});
 });
 
@@ -751,10 +751,24 @@ describe('AI tool exposure', () => {
 		expect(new IbmQuantumErrorTrigger().description.usableAsTool).toBeUndefined();
 	});
 
-	it('supports node version 2 by default while still loading version 1', () => {
+	it('supports node version 3 by default while still loading versions 1 and 2', () => {
 		const description = new IbmQuantum().description;
-		expect(description.version).toEqual([1, 2]);
-		expect(description.defaultVersion).toBe(2);
+		expect(description.version).toEqual([1, 2, 3]);
+		expect(description.defaultVersion).toBe(3);
+	});
+
+	// A parameter n8n does not display is dropped from the node's parameters before execute() runs,
+	// so a version left out of a gate silently reads the handler's fallback instead of what the user
+	// chose: sessionMode gated on [2] alone would have kept every version 3 session on batch.
+	it('shows each versioned parameter on exactly the versions that read it', () => {
+		const versionsOf = (name: string) =>
+			nodeProperties
+				.filter((property) => property.name === name)
+				.map((property) => property.displayOptions?.show?.['@version']);
+		expect(versionsOf('mode')).toEqual([[1]]);
+		expect(versionsOf('sessionMode')).toEqual([[2, 3]]);
+		expect(versionsOf('instanceLimit')).toEqual([[1, 2]]);
+		expect(versionsOf('instanceLimitRu')).toEqual([[3]]);
 	});
 });
 

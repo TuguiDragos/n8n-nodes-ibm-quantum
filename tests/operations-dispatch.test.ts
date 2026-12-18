@@ -1081,6 +1081,120 @@ describe('handleAccount Set Cost Limit (Resource Controller)', () => {
 	});
 });
 
+// IBM deprecated instance_limit_seconds for instance_limit_ru in November 2026, accepts either,
+// refuses a request carrying both, and says not to convert between them. Version 3 writes RUs;
+// versions 1 and 2 keep the seconds their saved workflows were written in.
+describe('handleAccount Set Cost Limit on version 3, in resource units', () => {
+	const CRN_CTX = { ...TEST_CTX, instanceCrn: TEST_CRN };
+	const ruBody = {
+		crn: TEST_CRN,
+		extensions: { instance_limit_ru: 2.5, instance_limit_seconds: 150 },
+	};
+	const parametersOf = (call: HttpCall) =>
+		(call.body as { parameters: Record<string, unknown> }).parameters;
+
+	it('sends instance_limit_ru alone, decimals kept, and reads the RUs back', async () => {
+		const { ctx, requests } = makeExecuteContext({
+			typeVersion: 3,
+			params: { instanceLimitRu: 2.5 },
+			http: () => ruBody,
+		});
+		const result = await handleAccount.call(ctx, CRN_CTX, 'setCostLimit', 0);
+		const parameters = parametersOf(requests[0]);
+		expect(Object.keys(parameters).sort()).toEqual(['instance_limit_ru', 'timestamp']);
+		expect(parameters.instance_limit_ru).toBe(2.5);
+		expect(result.instanceLimitRu).toBe(2.5);
+		expect(result).not.toHaveProperty('instanceLimitSeconds');
+	});
+
+	it('takes a number an expression delivered as text, and defaults to 10', async () => {
+		for (const [params, expected] of [
+			[{ instanceLimitRu: ' 7.25 ' }, 7.25],
+			[{}, 10],
+		] as const) {
+			const { ctx, requests } = makeExecuteContext({ typeVersion: 3, params, http: () => ruBody });
+			await handleAccount.call(ctx, CRN_CTX, 'setCostLimit', 0);
+			expect(parametersOf(requests[0]).instance_limit_ru).toBe(expected);
+		}
+	});
+
+	it('ignores a Cost Limit in seconds left over from an earlier version', async () => {
+		const { ctx, requests } = makeExecuteContext({
+			typeVersion: 3,
+			params: { instanceLimit: 600, instanceLimitRu: 3 },
+			http: () => ruBody,
+		});
+		await handleAccount.call(ctx, CRN_CTX, 'setCostLimit', 0);
+		expect(parametersOf(requests[0])).not.toHaveProperty('instance_limit_seconds');
+		expect(parametersOf(requests[0]).instance_limit_ru).toBe(3);
+	});
+
+	it('clears with instance_limit_ru null, ignoring the RU field', async () => {
+		for (const params of [
+			{ clearLimit: true },
+			{ clearLimit: true, instanceLimitRu: 'nonsense' },
+		]) {
+			const { ctx, requests } = makeExecuteContext({
+				typeVersion: 3,
+				params,
+				http: () => ({ extensions: { instance_limit_ru: null } }),
+			});
+			const result = await handleAccount.call(ctx, CRN_CTX, 'setCostLimit', 0);
+			expect(parametersOf(requests[0])).toEqual({
+				timestamp: expect.any(String),
+				instance_limit_ru: null,
+			});
+			expect(result.instanceLimitRu).toBeNull();
+		}
+	});
+
+	it('refuses zero, a negative and anything unreadable before any request', async () => {
+		for (const instanceLimitRu of [0, '0', -1, -0.5, 'nonsense', 'clear', '', null, [], Infinity]) {
+			const { ctx, requests } = makeExecuteContext({
+				typeVersion: 3,
+				params: { instanceLimitRu },
+				http: () => ruBody,
+			});
+			await expect(handleAccount.call(ctx, CRN_CTX, 'setCostLimit', 0)).rejects.toThrow(
+				'Cost Limit (RU) must be a number above 0. Turn on Clear Limit to remove the limit.',
+			);
+			expect(requests).toHaveLength(0);
+		}
+	});
+
+	it('reports null when the response carries no number of RUs', async () => {
+		for (const body of [
+			{},
+			{ extensions: { instance_limit_ru: '2.5' } },
+			{ extensions: { instance_limit_seconds: 600 } },
+			null,
+		]) {
+			const { ctx } = makeExecuteContext({
+				typeVersion: 3,
+				params: { instanceLimitRu: 2.5 },
+				http: () => body,
+			});
+			const result = await handleAccount.call(ctx, CRN_CTX, 'setCostLimit', 0);
+			expect(result.instanceLimitRu).toBeNull();
+		}
+	});
+
+	it('keeps version 2 on seconds, so a saved workflow sends what it was written with', async () => {
+		const { ctx, requests } = makeExecuteContext({
+			typeVersion: 2,
+			params: { instanceLimit: 600, instanceLimitRu: 3 },
+			http: () => ({ extensions: { instance_limit_seconds: 600, instance_limit_ru: 10 } }),
+		});
+		const result = await handleAccount.call(ctx, CRN_CTX, 'setCostLimit', 0);
+		expect(Object.keys(parametersOf(requests[0])).sort()).toEqual([
+			'instance_limit_seconds',
+			'timestamp',
+		]);
+		expect(result.instanceLimitSeconds).toBe(600);
+		expect(result).not.toHaveProperty('instanceLimitRu');
+	});
+});
+
 describe('unknown operations fail loudly instead of falling through', () => {
 	it('handleJob rejects an unknown operation without sending a request', async () => {
 		const { ctx, requests } = makeExecuteContext({ params: { jobId: 'job-1' }, http: () => ({}) });

@@ -75,8 +75,9 @@ function mapGate(
 	return { gate, targets: qubits, controls: [], params };
 }
 
-// Far above any announced QPU (the largest today is 156 qubits), so this only stops a runaway
-// expression from emitting a register no backend can accept.
+// Far above any announced QPU (the largest today, Nighthawk r2, has 458 physical qubits, 120 of them
+// programmable), so this only stops a runaway expression from emitting a register no backend can
+// accept.
 export const MAX_REGISTER_SIZE = 4096;
 
 // The UI minimum is only a hint. An expression can inject any value, so validate register
@@ -2855,6 +2856,25 @@ function requireCostLimit(value: unknown, node: INode, itemIndex: number): numbe
 	}
 }
 
+// Resource units are a float, so any number above zero is a limit. Zero is refused with the rest
+// rather than sent: a cap of nothing is never what an empty expression meant, and the Clear Limit
+// switch is the one way to remove the cap.
+function requireResourceUnits(value: unknown, node: INode, itemIndex: number): number {
+	const refusal = new NodeOperationError(
+		node,
+		'Cost Limit (RU) must be a number above 0. Turn on Clear Limit to remove the limit.',
+		{ itemIndex },
+	);
+	let units: number;
+	try {
+		units = requireBoundedNumber(value, 'Cost Limit (RU)', { min: 0 }, node, itemIndex);
+	} catch {
+		throw refusal;
+	}
+	if (units === 0) throw refusal;
+	return units;
+}
+
 async function setCostLimit(
 	this: IExecuteFunctions,
 	ctx: RequestContext,
@@ -2876,9 +2896,19 @@ async function setCostLimit(
 		node,
 		itemIndex,
 	);
-	const instanceLimitSeconds = clearLimit
+	// Version 3 writes resource units, earlier versions seconds. IBM accepts either field but refuses
+	// a request that carries both, so each version sends its own and reads the same one back.
+	const inResourceUnits = node.typeVersion >= 3;
+	const field = inResourceUnits ? 'instance_limit_ru' : 'instance_limit_seconds';
+	const limit = clearLimit
 		? null
-		: requireCostLimit(this.getNodeParameter('instanceLimit', itemIndex, 600), node, itemIndex);
+		: inResourceUnits
+			? requireResourceUnits(
+					this.getNodeParameter('instanceLimitRu', itemIndex, 10),
+					node,
+					itemIndex,
+				)
+			: requireCostLimit(this.getNodeParameter('instanceLimit', itemIndex, 600), node, itemIndex);
 
 	const response = await resourceControllerRequest.call(
 		this,
@@ -2890,14 +2920,17 @@ async function setCostLimit(
 				// write carries the current time. Two writes of the same value inside one
 				// millisecond still collide; the second is then a no-op on a value already in force.
 				timestamp: new Date().toISOString(),
-				instance_limit_seconds: instanceLimitSeconds,
+				[field]: limit,
 			},
 		},
 	);
 	// The guide says to read extensions, which is normalised, rather than parameters, which only
 	// echoes the last request.
-	const readBack = asCollection(response.extensions).instance_limit_seconds;
-	return { ...response, instanceLimitSeconds: typeof readBack === 'number' ? readBack : null };
+	const readBack = asCollection(response.extensions)[field];
+	const inForce = typeof readBack === 'number' ? readBack : null;
+	return inResourceUnits
+		? { ...response, instanceLimitRu: inForce }
+		: { ...response, instanceLimitSeconds: inForce };
 }
 
 export async function handleAccount(

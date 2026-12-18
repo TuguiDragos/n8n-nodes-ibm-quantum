@@ -35,9 +35,10 @@ n8n workflow JSON uses these exact `type` strings (community packages prefix the
 | IBM Quantum (Unofficial) Trigger | `n8n-nodes-ibm-quantum.ibmQuantumTrigger` | polling trigger, fires when a job reaches a terminal state, carrying the failure reason when there is one |
 | IBM Quantum Error (Unofficial) Trigger | `n8n-nodes-ibm-quantum.ibmQuantumErrorTrigger` | retired, hidden from the node panel; still installed so existing workflows keep running. For NEW workflows use the trigger above with `statusFilter: failedOrCanceled`, but do not migrate an existing one without rewriting its expressions: the output shape differs, see below |
 
-The action node is on `typeVersion: 2`; use that for anything new. Version 1 still loads unchanged,
-and differs in exactly one parameter: the session mode is `mode` on version 1 and `sessionMode` on
-version 2. Both triggers are `typeVersion: 1`. All three require the `ibmQuantumApi` credential.
+The action node is on `typeVersion: 3`; use that for anything new. Versions 1 and 2 still load
+unchanged. They differ in two parameters: the session mode is `mode` on version 1 and `sessionMode`
+from version 2, and Set Cost Limit takes `instanceLimit` in seconds on versions 1 and 2 and
+`instanceLimitRu` in resource units on version 3. Both triggers are `typeVersion: 1`. All three require the `ibmQuantumApi` credential.
 The action node has one main input and one main output; the triggers have no input and one output.
 
 Only the action node is exposed as an AI Agent tool. The triggers deliberately are not: a polling
@@ -76,13 +77,13 @@ response is passed through unchanged.
 
 | operation | HTTP call | parameters | output |
 | :-- | :-- | :-- | :-- |
-| `getUsage` (default) | GET /instances/usage | none | raw IBM body: period usage, e.g. `usage_consumed_seconds`, `usage_limit_seconds` |
+| `getUsage` (default) | GET /instances/usage | none | raw IBM body: period usage in resource units, `usage_consumed_ru`, `usage_limit_ru` and `usage_allocation_ru`, beside the `usage_*_seconds` twins IBM deprecated in November 2026 and will remove; read the `_ru` fields |
 | `getInstance` | GET /instance | none | raw IBM body: instance details (plan, CRN, name) |
 | `getConfiguration` | GET /instances/configuration | none | raw IBM body: instance configuration, including the cost limit |
-| `getAccountConfiguration` | GET /accounts/{id} | `planId` (string, optional; trimmed and sent as `plan_id` when non-empty, at most 64 characters, a number from an expression is sent as text and a value that is neither text nor a number counts as empty) | raw IBM body: `{ plans: [{ plan_id, subscription_id, subscription_name, usage_allocation_seconds, usage_limit_seconds, unallocated_usage_seconds, backends[], max_ttl, active_ttl, interactive_ttl, start_time, end_time, functions[], custom_functions }] }`, one entry per plan on the account, or the one plan asked for. The account id is not a parameter: the node reads it from the credential's `instanceCrn` (the `a/<account id>` field). A CRN without that field, or with an id outside `[A-Za-z0-9_-]{1,64}`, fails locally before any request: the message names the credential's Instance CRN, except for the ids the shared identifier guard rejects first (whitespace only, dots only, an unpaired surrogate, over 1000 characters), whose messages name Account ID, a parameter this node deliberately does not have. |
+| `getAccountConfiguration` | GET /accounts/{id} | `planId` (string, optional; trimmed and sent as `plan_id` when non-empty, at most 64 characters, a number from an expression is sent as text and a value that is neither text nor a number counts as empty) | raw IBM body: `{ plans: [{ plan_id, subscription_id, subscription_name, usage_allocation_seconds, usage_limit_seconds, unallocated_usage_seconds and, where the plan has them, their `_ru` twins, which replace the deprecated `_seconds` fields, backends[], max_ttl, active_ttl, interactive_ttl, start_time, end_time, functions[], custom_functions }] }`, one entry per plan on the account, or the one plan asked for. The account id is not a parameter: the node reads it from the credential's `instanceCrn` (the `a/<account id>` field). A CRN without that field, or with an id outside `[A-Za-z0-9_-]{1,64}`, fails locally before any request: the message names the credential's Instance CRN, except for the ids the shared identifier guard rejects first (whitespace only, dots only, an unpaired surrogate, over 1000 characters), whose messages name Account ID, a parameter this node deliberately does not have. |
 | `getManyInstances` | GET https://resource-controller.cloud.ibm.com/v2/resource_instances?resource_id=b6049020-80f4-11eb-a0f7-e35ec9b4054f | `returnAll` (boolean, default false), `limit` (number, default 50, max 100; a value below 1 or unreadable falls back to 50; ignored when `returnAll` is true), `plan` (options: `` (Any, default), `flex`, `open`, `pay-as-you-go`, `premium`; mapped to IBM's `resource_plan_id`) | with `returnAll` off, the raw Resource Controller body `{ rows_count, next_url, resources[] }`; each resource has `crn`, `guid`, `name`, `region_id`, `resource_plan_id`, `state` and `extensions: { instance_limit_seconds, usage_allocation_seconds, backends }` (`["ANY"]` means every backend on the plan). With `returnAll` on the body is synthesized instead: the node follows `next_url` up to 20 pages of 100 and returns `{ resources, rows_count, next_url, truncated }`, `next_url` empty and `truncated` false when the listing was exhausted. |
-| `setCostLimit` | PATCH https://resource-controller.cloud.ibm.com/v2/resource_instances/{crn URL-encoded} | `clearLimit` (boolean, default false; when true the limit is removed and `instanceLimit` is ignored), `instanceLimit` (number, default 600; an integer of at least 1 when `clearLimit` is false, anything else fails before the request), `instanceCrn` (string, default empty = the credential's instance; any value must start with `crn:v1:`) | the Resource Controller's updated instance body plus `instanceLimitSeconds`: `extensions.instance_limit_seconds` read back from the response: the limit in force. After a clear it is not null but the plan's own default, 600 on the Open plan, measured on 2026-09-10 with `response.parameters.instance_limit_seconds` null in the same body; null appears only when IBM reports no limit at all. The body sent is `{ "parameters": { "timestamp": "<now, ISO 8601>", "instance_limit_seconds": <int or null> } }`; only those two keys, so `usage_allocation_seconds` and `backends` stay unchanged. |
-| `getAnalytics` | GET /analytics/usage | `analyticsFilters` | raw IBM body: usage totals. Every usage and queue-time figure is in MILLISECONDS (the spec says so on each field), unlike `getUsage` and `getMetrics`, which report seconds. |
+| `setCostLimit` | PATCH https://resource-controller.cloud.ibm.com/v2/resource_instances/{crn URL-encoded} | `clearLimit` (boolean, default false; when true the limit is removed and the limit field is ignored), `instanceLimitRu` on typeVersion 3 (number, default 10; any number above 0, decimals allowed, sent as `instance_limit_ru`), `instanceLimit` on typeVersions 1 and 2 (number, default 600; an integer of at least 1, sent as `instance_limit_seconds`); either fails before the request on anything else when `clearLimit` is false, `instanceCrn` (string, default empty = the credential's instance; any value must start with `crn:v1:`) | the Resource Controller's updated instance body plus the limit in force read back from `extensions`: `instanceLimitRu` (`extensions.instance_limit_ru`) on typeVersion 3, `instanceLimitSeconds` (`extensions.instance_limit_seconds`) before it, `null` when the response carries no number. After a clear it is not null but the plan's own default, 600 on the Open plan, measured on 2026-09-10 with `response.parameters.instance_limit_seconds` null in the same body; null appears only when IBM reports no limit at all. The body sent is `{ "parameters": { "timestamp": "<now, ISO 8601>", "instance_limit_seconds": <int or null> } }`; only those two keys, so `usage_allocation_seconds` and `backends` stay unchanged. |
+| `getAnalytics` | GET /analytics/usage | `analyticsFilters` | raw IBM body: usage totals. Every usage and queue-time figure is in MILLISECONDS (the spec says so on each field), unlike `getUsage` and `getMetrics`, which report resource units beside deprecated seconds. Each figure has an `_ru` twin, which IBM warns is not the same figure in another unit. |
 | `getAnalyticsGrouped` | GET /analytics/usage_grouped | `analyticsFilters`, `groupBy` | raw IBM body: usage grouped by the chosen key, in milliseconds |
 | `getAnalyticsByDate` | GET /analytics/usage_grouped_by_date | `analyticsFilters` | raw IBM body: a usage time series, in milliseconds. The API requires `group_by`, and accepts only `instance`, so the node always sends that. |
 | `getAnalyticsFilters` | GET /analytics/filters | none | raw IBM body: the filter values this caller may use |
@@ -109,7 +110,12 @@ what is in force: `parameters` only echoes the last request. Removing a cap take
 switch, and what it leaves in force is the plan's default, not no limit: measured on the Open plan,
 a clear sent `instance_limit_seconds: null`, the response echoed that null under `parameters`, and
 `extensions` reported 600, so `instanceLimitSeconds` read 600. Never a zero: a Cost Limit that is not a whole number of at least 1 fails before the
-request, so an expression that resolves to nothing cannot clear the cap by accident. Which IBM Cloud
+request, so an expression that resolves to nothing cannot clear the cap by accident. Version 3 writes
+`instance_limit_ru` instead, a number of resource units above 0 with decimals allowed: IBM moved
+usage to RUs in November 2026, marked `instance_limit_seconds` deprecated, refuses a request that
+carries both fields, and says not to convert RUs to time. An Open plan instance starts with the RU
+equivalent of 10 minutes, which is the default. Measured on a live Open plan account on 2026-12-18,
+`extensions` already carries `instance_limit_ru` beside `instance_limit_seconds`. Which IBM Cloud
 platform role the write requires has not been verified; IBM's cost guide says only administrators
 and owners can edit an instance, so with a key from another role, confirm the first write with
 `getManyInstances`. The Resource Controller path has run against a live Open plan account, on
@@ -235,7 +241,7 @@ Shared by all three:
 | `backend` | string, required | none | Device that runs the circuit. The circuit must already be ISA (transpiled) for THIS backend; see "Hardware reality" below. |
 | `circuitFormat` | options `qasm3` or `qpy` | `qasm3` | Which field below carries the circuit. A workflow saved before this parameter existed has no value stored and behaves as `qasm3`, as does an expression that resolves to nothing. Any other value is refused before the request, naming the field and the two spellings; without that guard it fell through to the OpenQASM field, which n8n does not display for it, and the run failed on n8n's own `Could not get parameter "qasm3"`. |
 | `qasm3` | string OR array of strings, required when format is `qasm3` | none | The OpenQASM 3 circuit. Typically an expression, e.g. `={{ $('Build').item.json.qasm3 }}`. Must start with an `OPENQASM 3` header or the node rejects it locally, before any quota is spent. **An expression resolving to an ARRAY submits every circuit in one job**, one PUB each, sharing the same `shots`, `parameters`, `observables` and `precision`. A job carries about 2 QPU seconds of fixed overhead regardless of its circuits, measured repeatedly on ibm_fez, so a batch of 5 costs that once instead of five times. Every entry is validated; the node sends at most 100 in one job, its own bound rather than IBM's. An empty array is refused. |
-| `qpyCircuit` | string OR array of strings, required when format is `qpy` | none | The circuit as QPY that is **zlib compressed and then base64 encoded**. IBM decompresses on arrival, so base64 of the raw QPY bytes is rejected: submitting that live failed with reason code 1603, IBM having tried to read the base64 text as QASM. The node validates a real zlib header locally (first byte 0x78, header divisible by 31) and sends the value inside the wrapper the official client uses, `{"__type__": "QuantumCircuit", "__value__": <value>}`, rather than as a bare string. Produce it in Python with `qiskit.qpy.dump(circuit, buffer)` then `base64.b64encode(zlib.compress(buffer.getvalue()))`. Accepts an array on the same terms as `qasm3`; each entry is wrapped separately. |
+| `qpyCircuit` | string OR array of strings, required when format is `qpy` | none | The circuit as QPY that is **zlib compressed and then base64 encoded**. IBM decompresses on arrival, so base64 of the raw QPY bytes is rejected: submitting that live failed with reason code 1603, IBM having tried to read the base64 text as QASM. The node validates a real zlib header locally (first byte 0x78, header divisible by 31) and sends the value inside the wrapper the official client uses, `{"__type__": "QuantumCircuit", "__value__": <value>}`, rather than as a bare string. Produce it in Python with `qiskit.qpy.dump(circuit, buffer)` then `base64.b64encode(zlib.compress(buffer.getvalue()))`. Since November 2026 IBM refuses QPY older than version 13, which Qiskit 1.3 introduced, for example with error 1502, so it must come from Qiskit 1.3 or later; the node cannot read the version, since the payload is compressed. Accepts an array on the same terms as `qasm3`; each entry is wrapped separately. |
 | `logLevel` | options `''`, `critical`, `error`, `warning`, `info`, `debug` | `''` | Sent as `log_level`; raises the verbosity IBM records, readable later with Get Logs. Omitted when empty. |
 | `submitSessionId` | string | `''` | Session or batch ID from Session Create; runs the job inside that reservation. Sent as top-level `session_id`. |
 | `submitCalibrationId` | string | `''` | Sent as top-level `calibration_id`, beside `session_id`, never inside `params`. Names the calibration the job should run with; IBM's schema allows 1 to 100 characters and the node refuses a longer value locally. Empty omits the field. The job reports the calibration it actually used as `calibration_id` in the submit response and in Get Status. Whether IBM honours a calibration that is no longer current, or what it answers for one it does not know, is unverified: no live job has been submitted with the field set. |
@@ -393,7 +399,7 @@ Other job operations:
 | `getStatus` | `jobId` (required), `includeParams` (boolean, default true; false sends `exclude_params=true` and the body comes back without `params`, the submitted circuit) | raw IBM job body; status lives at `state.status` (e.g. `Queued`, `Running`, `Completed`, `Failed`, `Cancelled`), failure details at `state.reason`, `state.reason_code`, `state.reason_solution` |
 | `getResults` | `jobId` (required), `pollInterval` (seconds, default 5), `maxWait` (seconds, default 300), `registerName` (string, default '' meaning auto-detect) | see "Results format" below. BLOCKS the execution while polling, so prefer the trigger pattern for long hardware queues. Transient errors (429, 5xx, dropped connections) are retried until `maxWait`. Every poll sends `exclude_params=true`, so the `job` returned on timeout or failure carries no `params`; read the circuit back with `getStatus`. |
 | `getLogs` | `jobId` | `{ jobId, logs }`. IBM sends the job log as `text/plain`, the node asks for the body as text, and `logs` is that text verbatim. It is a string in every case, including a log body that is itself valid JSON, so it can be split into lines without a type check. A job that logged nothing gives `''`. |
-| `getMetrics` | `jobId` | raw IBM body: timestamps and usage, including `qpu_charge_time_seconds`. Note that `bss`, `usage.quantum_seconds` and `usage.seconds` were removed by IBM in API version 2026-03-15. |
+| `getMetrics` | `jobId` | raw IBM body: timestamps and usage. Read `usage.value`, in resource units, with `usage.unit`, `usage.status` and `usage.details`; `qpu_charge_time_seconds` beside it is deprecated since November 2026. Note that `bss`, `usage.quantum_seconds` and `usage.seconds` were removed by IBM in API version 2026-03-15. |
 | `list` (UI label "Get Many") | `returnAll` (boolean, default false), `limit` (default 50, max 200, IBM's hard cap; hidden in the UI and ignored when `returnAll` is true), `listFilters` (collection, below) | raw IBM body: `{ jobs: [...], count?, limit?, offset? }`, newest first by default. With `returnAll` true the node requests 200 jobs per page by offset, starting at `listFilters.offset`, until a page comes back short of 200 or the offset reaches the server's `count`, and returns `{ jobs: [every page merged, a job id repeated at a page boundary dropped], count?, limit?, offset: <start offset>, truncated?: true }`. `count` and `limit` are the server's values from the last page fetched; `truncated: true` is present only when the walk stopped at its cap of 50 pages (10,000 jobs). A failing page fails the item, nothing partial is returned. |
 | `listTags` (UI label "Get Many Tags") | `tagSearch` (string, required, 3 to 100 characters) | raw IBM body: the tags in use on your jobs that contain the term. IBM has no way to list every tag: a term shorter than 3 characters is refused with a bare 400 naming neither the field nor the limit, so the node checks the bound locally first. `type=job` is always sent, being the only value the API accepts. |
 | `updateTags` | `jobId`, `jobTags` | `{ jobId, tags }`. PUT replaces the FULL tag list; an empty input clears all tags, and an array carrying an entry that is blank, or that is neither text nor a number, is refused before the request rather than narrowed to the entries that could be read. Comma-separated text is not guarded that way: it still drops its empty entries, so `a,,b` sends two tags and a value that is nothing but separators clears the job. |
@@ -598,8 +604,9 @@ qubit topology. Submitting a non-ISA circuit (anything with `h`, `cx`, `u`, `ry`
 That is hardware behaviour, not a node bug. A failed job still consumes quota. Three ways to get an
 ISA circuit:
 
-1. Build natively in the node. Gates safe on Heron QPUs (ibm_kingston, ibm_fez and ibm_marrakesh,
-   the three the Open instance behind this file's measurements reached): `x`, `sx`, `rx`, `rz`,
+1. Build natively in the node. Gates safe on Heron QPUs (ibm_kingston and ibm_fez, and
+   ibm_marrakesh until IBM retired it on 2026-12-15, the three the Open instance behind this file's
+   measurements reached): `x`, `sx`, `rx`, `rz`,
    `rzz`, `cz`, `delay`, `reset`, `barrier`, `measure`. Two identities cover most needs (up to
    global phase):
    `H = rz(pi/2) sx rz(pi/2)` and `CNOT(c to t) = H(t) cz(c,t) H(t)`, with pi/2 =
@@ -648,14 +655,15 @@ ISA circuit:
    node to call and no plan requirement for transpiling. The result is an ISA circuit submitted like
    any other.
 
-The fleet IBM lists as of September 2026, by processor family: Heron r2 ibm_kingston (the device
-IBM names as available to every Open Plan user), ibm_fez and ibm_marrakesh; Heron r3 ibm_boston and
-ibm_pittsburgh (us-east) and ibm_aachen (eu-de); Nighthawk r1 ibm_miami (us-east) and ibm_berlin
-(eu-de); Nighthawk r2 ibm_phoenix (September 2026, Premium, Flex and Pay-As-You-Go), whose basis IBM
-has not published, so read `basis_gates` with Backend Get Configuration before building for it.
-Retired, and no longer valid as a `backend` value: ibm_torino (1 April 2026), ibm_strasbourg and
-ibm_brussels (27 April 2026), ibm_brisbane (3 November 2025), ibm_sherbrooke (31 July 2025),
-ibm_kyiv (18 April 2025); every Eagle device is gone. Backend Get Many is the authority for what a
+The fleet IBM lists as of December 2026, by processor family: Heron r2 ibm_kingston (the device
+IBM names as available to every Open Plan user) and ibm_fez; Heron r3 ibm_boston and ibm_pittsburgh
+(us-east) and ibm_aachen (eu-de); Nighthawk r1 ibm_miami (us-east) and ibm_berlin (eu-de);
+Nighthawk r2 ibm_phoenix (September 2026) and ibm_chicago (November 2026), both on Premium, Flex and
+Pay-As-You-Go, with 120 programmable qubits out of 458 physical ones, so read `basis_gates` with
+Backend Get Configuration before building for them. Retired, and no longer valid as a `backend`
+value: ibm_marrakesh (15 December 2026), ibm_torino (1 April 2026), ibm_strasbourg and ibm_brussels
+(27 April 2026), ibm_brisbane (3 November 2025), ibm_sherbrooke (31 July 2025), ibm_kyiv (18 April
+2025); every Eagle device is gone. Backend Get Many is the authority for what a
 given instance can reach.
 
 There is no simulator to fall back on: IBM retired its cloud simulators on 15 May 2024 and marks
@@ -780,7 +788,8 @@ count, so an estimator result ignores the name entirely.
   `seedEstimator` (integer 0 to 2147483647), the twirling counts (integer at least 1 or `auto`),
   `repDelay` and `pecMaxOverhead` (number at least 0), `pecNoiseGain` (number at least 0 or `auto`),
   `zneNoiseFactors` (finite numbers), `noiseLearningLayerPairDepths` (whole numbers),
-  `instanceLimit` (an integer of at least 1 unless `clearLimit` is on), a `rankBy` or
+  `instanceLimit` (an integer of at least 1 unless `clearLimit` is on), `instanceLimitRu` (a number
+  above 0 unless `clearLimit` is on), a `rankBy` or
   `processorFamily` outside its accepted form, an `updatedBefore` that is not a date, a gate
   `duration` that is not a number followed by a unit, a gate angle naming a parameter that
   `circuitParameters` did not declare, and register sizes. The fields read as text
@@ -915,7 +924,7 @@ the user's own. On import, n8n rewires everything from this JSON.
   "name": "IBM Quantum Bell state",
   "nodes": [
     { "id": "m1", "name": "Run", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1, "position": [0, 0], "parameters": {} },
-    { "id": "c1", "name": "Build Bell (ISA)", "type": "n8n-nodes-ibm-quantum.ibmQuantum", "typeVersion": 2, "position": [200, 0],
+    { "id": "c1", "name": "Build Bell (ISA)", "type": "n8n-nodes-ibm-quantum.ibmQuantum", "typeVersion": 3, "position": [200, 0],
       "credentials": { "ibmQuantumApi": { "id": "REPLACE_ME", "name": "IBM Quantum account" } },
       "parameters": { "resource": "circuit", "operation": "build", "numQubits": 2, "numClbits": 2,
         "gates": { "gate": [
@@ -933,17 +942,17 @@ the user's own. On import, n8n rewires everything from this JSON.
           { "gate": "measure", "qubits": "0", "clbit": 0 },
           { "gate": "measure", "qubits": "1", "clbit": 1 }
         ] } } },
-    { "id": "b1", "name": "Least Busy QPU", "type": "n8n-nodes-ibm-quantum.ibmQuantum", "typeVersion": 2, "position": [400, 0],
+    { "id": "b1", "name": "Least Busy QPU", "type": "n8n-nodes-ibm-quantum.ibmQuantum", "typeVersion": 3, "position": [400, 0],
       "credentials": { "ibmQuantumApi": { "id": "REPLACE_ME", "name": "IBM Quantum account" } },
       "parameters": { "resource": "backend", "operation": "getLeastBusy", "minQubits": 2, "includeSimulators": false } },
-    { "id": "j1", "name": "Submit", "type": "n8n-nodes-ibm-quantum.ibmQuantum", "typeVersion": 2, "position": [600, 0],
+    { "id": "j1", "name": "Submit", "type": "n8n-nodes-ibm-quantum.ibmQuantum", "typeVersion": 3, "position": [600, 0],
       "credentials": { "ibmQuantumApi": { "id": "REPLACE_ME", "name": "IBM Quantum account" } },
       "parameters": { "resource": "job", "operation": "submitSampler",
         "backend": "={{ $json.leastBusy }}",
         "circuitFormat": "qasm3",
         "qasm3": "={{ $('Build Bell (ISA)').item.json.qasm3 }}",
         "shots": 1024, "maxCost": 60, "jobTags": "bell-demo" } },
-    { "id": "j2", "name": "Get Results", "type": "n8n-nodes-ibm-quantum.ibmQuantum", "typeVersion": 2, "position": [800, 0],
+    { "id": "j2", "name": "Get Results", "type": "n8n-nodes-ibm-quantum.ibmQuantum", "typeVersion": 3, "position": [800, 0],
       "credentials": { "ibmQuantumApi": { "id": "REPLACE_ME", "name": "IBM Quantum account" } },
       "parameters": { "resource": "job", "operation": "getResults",
         "jobId": "={{ $json.jobId }}", "pollInterval": 5, "maxWait": 600 } }

@@ -194,6 +194,16 @@ describe('the @version gate keeps mode and sessionMode apart', () => {
 		expect((requests[0].body as { mode: string }).mode).toBe('dedicated');
 	});
 
+	it('version 3 sends the value stored under sessionMode too', async () => {
+		const { requests } = await run({
+			items: 1,
+			typeVersion: 3,
+			shared: { ...sessionParams, sessionMode: 'dedicated' },
+			respond: () => ({ id: 's1' }),
+		});
+		expect((requests[0].body as { mode: string }).mode).toBe('dedicated');
+	});
+
 	it('version 2 ignores a stale mode left over from a version 1 workflow', async () => {
 		const { requests } = await run({
 			items: 1,

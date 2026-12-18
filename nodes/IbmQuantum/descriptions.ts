@@ -610,7 +610,7 @@ export const nodeProperties: INodeProperties[] = [
 		type: 'boolean',
 		default: false,
 		description:
-			'Whether to remove the limit instead of setting one. When on, Cost Limit (Seconds) is ignored and instance_limit_seconds is sent as null.',
+			'Whether to remove the limit instead of setting one. When on, the cost limit field is ignored and the limit is sent as null: instance_limit_ru from node version 3, instance_limit_seconds before it.',
 		displayOptions: { show: { resource: ['account'], operation: ['setCostLimit'] } },
 	},
 	{
@@ -622,7 +622,29 @@ export const nodeProperties: INodeProperties[] = [
 		description:
 			'Total QPU seconds the instance may spend before IBM stops its jobs; a job still running is cancelled with "Ran too long". A whole number of at least 1; turn on Clear Limit to remove the cap instead. Sent to the IBM Cloud Resource Controller with a fresh timestamp, because IBM ignores a request identical to the previous one.',
 		displayOptions: {
-			show: { resource: ['account'], operation: ['setCostLimit'], clearLimit: [false] },
+			show: {
+				resource: ['account'],
+				operation: ['setCostLimit'],
+				clearLimit: [false],
+				'@version': [1, 2],
+			},
+		},
+	},
+	{
+		displayName: 'Cost Limit (RU)',
+		name: 'instanceLimitRu',
+		type: 'number',
+		typeOptions: { minValue: 0 },
+		default: 10,
+		description:
+			'Total resource units (RUs) the instance may use before IBM stops its jobs; a job still running is cancelled with "Ran too long". Any number above 0, decimals allowed; turn on Clear Limit to remove the cap instead. IBM has measured usage in RUs since November 2026 and says not to convert them to time; 10 is what an Open plan instance starts with. Sent to the IBM Cloud Resource Controller as instance_limit_ru with a fresh timestamp, because IBM ignores a request identical to the previous one.',
+		displayOptions: {
+			show: {
+				resource: ['account'],
+				operation: ['setCostLimit'],
+				clearLimit: [false],
+				'@version': [3],
+			},
 		},
 	},
 	{
@@ -1021,7 +1043,7 @@ export const nodeProperties: INodeProperties[] = [
 		default: '',
 		placeholder: 'e.g. eJwL9Az2...',
 		description:
-			'Circuit to submit, as QPY that is zlib compressed and then base64 encoded, which is the form IBM decompresses on arrival. In Python: dump with qiskit.qpy.dump(circuit, buffer), then base64.b64encode(zlib.compress(buffer.getvalue())). Base64 of the raw QPY bytes is rejected. The circuit must already be transpiled (ISA) for the chosen backend.',
+			'Circuit to submit, as QPY that is zlib compressed and then base64 encoded, which is the form IBM decompresses on arrival. In Python: dump with qiskit.qpy.dump(circuit, buffer), then base64.b64encode(zlib.compress(buffer.getvalue())). Base64 of the raw QPY bytes is rejected, and so, since November 2026, is QPY older than version 13, which Qiskit 1.3 introduced: IBM refuses such a job, for example with error 1502. The circuit must already be transpiled (ISA) for the chosen backend.',
 		displayOptions: {
 			show: { resource: ['job'], operation: ALL_SUBMIT_OPS, circuitFormat: ['qpy'] },
 		},
@@ -1750,7 +1772,7 @@ export const nodeProperties: INodeProperties[] = [
 		default: 'batch',
 		description:
 			'Batch queues jobs to run consecutively without interactive priority, and is the only mode the Open (free) plan allows. Dedicated reserves the QPU for back-to-back jobs (best for VQE and QAOA loops) and requires a paid plan.',
-		displayOptions: { show: { resource: ['session'], operation: ['create'], '@version': [2] } },
+		displayOptions: { show: { resource: ['session'], operation: ['create'], '@version': [2, 3] } },
 	},
 	{
 		displayName: 'Backend Name or ID',

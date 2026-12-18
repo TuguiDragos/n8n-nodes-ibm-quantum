@@ -72,12 +72,12 @@ function webhook(path, mode = 'onReceived') {
 function ibm(name, params) {
 	// The node declares the credential as required for every operation (even local circuit
 	// build/import), so always attach it or activation fails validation.
-	// typeVersion 2 is what a new node gets, so QA must exercise that path and not version 1.
+	// typeVersion 3 is what a new node gets, so QA must exercise that path and not an older one.
 	return {
 		id: name.replace(/\s+/g, '_'),
 		name,
 		type: IBM,
-		typeVersion: 2,
+		typeVersion: 3,
 		position: [(X += 220), 0],
 		parameters: params,
 		credentials: CRED,
@@ -502,7 +502,7 @@ async function main() {
 	const nodesE = [
 		webhook('qa-session'),
 		// batch mode: the Open plan forbids "dedicated" sessions (IBM error 1352). The parameter is
-		// sessionMode on typeVersion 2; a node still on version 1 would read it as `mode`.
+		// sessionMode from typeVersion 2; a node still on version 1 would read it as `mode`.
 		ibm('session create', {
 			resource: 'session',
 			operation: 'create',
