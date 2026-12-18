@@ -76,6 +76,64 @@ QPU seconds, summarised under Verified on hardware in CHANGELOG.md. 2026-09-10 i
 confirmation campaign for 0.6.0 described in full below: 77 jobs and 879 QPU seconds, 14.7
 minutes of hardware time, in eight rounds.
 
+## 2026-12-18: n8n 3.6.8, every read operation and the trigger, no jobs
+
+A compatibility round on the n8n 3 line rather than a hardware one: nothing was submitted, so it
+adds no job and no QPU second to the totals above, and it ran the published 0.6.1, node versions
+1 and 2, not the node version 3 that came after it.
+
+### Environment
+
+- n8n 3.6.8 from the official Docker image `n8nio/n8n:3.6.8`, which runs Node 26.15.1 and npm
+  11.21.3, in a Colima virtual machine on the maintainer's Mac, published on 127.0.0.1 only, with
+  telemetry off and the community package settings at their n8n 3 defaults, so unverified
+  packages were off.
+- n8n installed the package itself, at boot, through `N8N_COMMUNITY_PACKAGES_MANAGED_BY_ENV` and
+  `N8N_COMMUNITY_PACKAGES`: it looked the package up in the verified listing, took 0.6.1 and its
+  checksum, the `dist.integrity` npm reports, and installed it.
+- The IBM credential was created in the editor, where its connection test passed. Workflows were
+  imported with `n8n import:workflow` and run with `n8n execute`.
+
+### What ran
+
+- Registration: n8n listed four node types, `ibmQuantum` on versions 1 and 2, `ibmQuantumTrigger`,
+  the hidden `ibmQuantumErrorTrigger` and `ibmQuantumTool`, the AI tool variant n8n derives from
+  `usableAsTool`, and the `ibmQuantumApi` credential.
+- Circuit Build of the Bell circuit and Circuit Import: both succeeded, with the OpenQASM 3 the
+  node writes on n8n 2.
+- Seventeen read operations, each on its own branch with Continue On Fail on: Backend Get Many,
+  Get Least Busy, and Get Status, Get Configuration, Get Properties and Get Defaults on
+  `ibm_kingston`; Account Get Usage, Get Instance, Get Configuration, Get Account Configuration,
+  Get Many Instances, Get API Versions, Get Analytics Filters and Get Usage Analytics; Job Get Many
+  and List Tags; Workload Get Many. All seventeen succeeded, with no error item.
+- What the responses carried: the instance saw `ibm_fez` and `ibm_kingston`, `ibm_marrakesh` having
+  been retired three days before; Get Least Busy chose `ibm_fez`, 3 queued against 5, with the
+  processor revision sent as the text "2"; no device carried `is_simulator` any more.
+  `ibm_kingston` listed `cz, id, rx, rz, rzz, sx, x, xslow` as its basis, and `measure_2`,
+  `measure_reset`, `measure_reset_2` and `reset_2` among its supported instructions. Get Usage
+  carried `usage_consumed_ru`, `usage_limit_ru` and `usage_allocation_ru` beside the `_seconds`
+  fields, jobs and workloads carried `usage.value` in resource units, workloads no longer carried
+  `usage_seconds`, and the Resource Controller's `extensions` held `instance_limit_ru` beside
+  `instance_limit_seconds`. `2026-04-15` was the one live API version, the six older ones
+  deprecated.
+- The IBM Quantum Trigger, published with `n8n publish:workflow`: n8n 3's scheduler activated it
+  and polled it every minute without an error, each poll ending with "Poll returned no new data".
+  n8n 3 keeps a trigger's cursor in its `poller_state` table rather than in the workflow's static
+  data; the cursor held 5 job ids, the Jobs to Scan it was given, with no consecutive errors. No job
+  was submitted, so it was not seen firing.
+
+### What the round found
+
+- Installed through `N8N_COMMUNITY_PACKAGES` with no checksum, n8n 3.6.8 fetches the checksum from
+  api.n8n.io at every start. On one restart that request timed out after 6 seconds and, with
+  unverified packages off, n8n refused to start although the package was already installed. With
+  the version and the checksum named in the variable it started. README.md says so.
+- `n8n execute` cannot start a workflow whose first node is a polling trigger ("Missing node to
+  start execution"); publishing the workflow is the way to run one.
+- Node version 3, which followed this round, was loaded the same evening as a custom extension in
+  the same n8n 3.6.8, mounted into `/home/node/.n8n/custom`, and n8n listed all four node types on
+  versions 1, 2 and 3.
+
 ## 2026-09-10: the confirmation campaign for 0.6.0
 
 ### Environment

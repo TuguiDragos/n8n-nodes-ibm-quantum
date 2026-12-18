@@ -223,8 +223,8 @@ harness names an operation the UI no longer has.
 - Resubmit the package for n8n verification, and treat the release as unfinished until the listing
   moves. `api.n8n.io/api/community-nodes` holds a row per node type, each pinning one `npmVersion`
   beside that tarball's npm `dist.integrity` as its checksum, and n8n refuses to install a community
-  package with no checksum once `N8N_UNVERIFIED_PACKAGES_ENABLED` is off, which n8n 3.0 makes the
-  default and which n8n Cloud already is. A checksum fits one tarball, so until n8n relists the
+  package with no checksum once `N8N_UNVERIFIED_PACKAGES_ENABLED` is off, which has been the
+  default since n8n 3.0 and which n8n Cloud already was. A checksum fits one tarball, so until n8n relists the
   package the verified path installs the version those rows name and not the one on npm. `0.2.2`,
   `0.2.3` and `0.4.1` never reached the registry at all; `0.5.0` reached it 57 hours after its npm
   publish. n8n documents no update path for a node it has already verified, so neither figure is a

@@ -24,20 +24,17 @@ npm install --ignore-scripts
 
 ## Running it in n8n
 
-Lint and tests say nothing about how the node looks or behaves in the editor, so link a build into a local n8n. From this repository:
+Lint and tests say nothing about how the node looks or behaves in the editor, so load a build into a real n8n. n8n 3 is published only as a Docker image, so mount the build into the container's custom extensions folder. From this repository:
 
 ```bash
 npm run build
-npm link
 ```
-
-The link is picked up from the custom extensions directory of your n8n installation, `~/.n8n/custom` unless `N8N_CUSTOM_EXTENSIONS` points elsewhere. Create that directory and run `npm init` in it if it does not exist yet, then from inside it:
 
 ```bash
-npm link n8n-nodes-ibm-quantum
+docker run -it --rm -p 127.0.0.1:5678:5678 -v n8n_data:/home/node/.n8n -v "$PWD/dist":/home/node/.n8n/custom/n8n-nodes-ibm-quantum:ro n8nio/n8n:stable
 ```
 
-Restart n8n, then search the nodes panel for "IBM Quantum". Every change needs a rebuild; whether it also needs a restart depends on the n8n you run: since n8n 2.29.0 (30 June 2026) a symlinked community node is reloaded without one, so on 2.29 or newer the rebuild is enough, and older releases need a restart after each rebuild. `npm run dev` keeps TypeScript compiling in the background, but it does not copy the icons or the codex `.node.json` files, so run the full build after touching those.
+Open <http://localhost:5678> and search the nodes panel for "IBM Quantum". A build loaded this way is a custom extension, so its node types are `CUSTOM.ibmQuantum`, `CUSTOM.ibmQuantumTrigger` and so on, rather than the `n8n-nodes-ibm-quantum.` names an installed package gets; `scripts/qa-run.mjs` takes `QA_PREFIX=CUSTOM` for them. Restart the container after each rebuild. On n8n 3.6.8, on 2026-12-18, this loaded all four node types, the AI tool variant included. On an n8n 2.x installed from npm, `npm link` into `~/.n8n/custom` works as well, and since n8n 2.29.0 (30 June 2026) a symlinked community node is reloaded without a restart, so on 2.29 or newer the rebuild is enough. `npm run dev` keeps TypeScript compiling in the background, but it does not copy the icons or the codex `.node.json` files, so run the full build after touching those.
 
 ## Checks
 
@@ -61,7 +58,7 @@ It runs on a monthly schedule in `scan.yml`, against whichever ruleset is curren
 
 ## Releasing
 
-Publishing to npm is not the step that makes a version available. n8n's community node registry at `api.n8n.io/api/community-nodes` holds one row per node type in this package, and each row pins a single `npmVersion` beside that tarball's own npm `dist.integrity` as its checksum, with the earlier verified versions and their checksums listed next to it. n8n hands that checksum to its installer and refuses to install a community package without one whenever `N8N_UNVERIFIED_PACKAGES_ENABLED` is off, which n8n 3.0 makes the default and which n8n Cloud already is, since n8n documents that unverified community nodes are not available there at all. A checksum fits one tarball and no other, so until n8n relists the package the verified path installs the version those rows name, whatever npm's `latest` points at. `0.2.2`, `0.2.3` and `0.4.1` went to npm and never reached the registry; `0.5.0` reached it 57 hours after it was published. n8n documents how to submit a node for verification and says nothing about updating one it has already verified, so that 57 hours is a single measurement rather than a schedule: read the rows back before treating a release as delivered. [AGENTS.md](AGENTS.md) carries the rest of the sequence.
+Publishing to npm is not the step that makes a version available. n8n's community node registry at `api.n8n.io/api/community-nodes` holds one row per node type in this package, and each row pins a single `npmVersion` beside that tarball's own npm `dist.integrity` as its checksum, with the earlier verified versions and their checksums listed next to it. n8n hands that checksum to its installer and refuses to install a community package without one whenever `N8N_UNVERIFIED_PACKAGES_ENABLED` is off, which has been the default since n8n 3.0 and which n8n Cloud already was, since n8n documents that unverified community nodes are not available there at all. A checksum fits one tarball and no other, so until n8n relists the package the verified path installs the version those rows name, whatever npm's `latest` points at. `0.2.2`, `0.2.3` and `0.4.1` went to npm and never reached the registry; `0.5.0` reached it 57 hours after it was published. n8n documents how to submit a node for verification and says nothing about updating one it has already verified, so that 57 hours is a single measurement rather than a schedule: read the rows back before treating a release as delivered. [AGENTS.md](AGENTS.md) carries the rest of the sequence.
 
 ## Style
 

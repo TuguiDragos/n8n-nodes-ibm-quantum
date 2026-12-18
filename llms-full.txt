@@ -489,7 +489,10 @@ the rest never fire (measured on 2026-09-10: five jobs finishing inside one inte
 `limit: 2` fired the two newest).
 The seen set is workflow static data, persisted by n8n: after an n8n restart the first poll fires
 only the jobs that finished while n8n was down, once, and never the seeded history (measured on
-2026-09-10 on n8n 2.38.6, and the same trigger on n8n 2.35.7 fired a new job exactly once).
+2026-09-10 on n8n 2.38.6, and the same trigger on n8n 2.35.7 fired a new job exactly once). n8n 3
+keeps it in its own `poller_state` table rather than in the workflow, and backs a failing poll off;
+on n8n 3.6.8 on 2026-12-18 the trigger was activated, polled every minute without an error, and its
+seen set held the 5 ids its `limit` asked for.
 
 `ibmQuantumTrigger` parameters:
 - `statusFilter` (labelled Trigger On; options: `any` default meaning any terminal status,
@@ -989,19 +992,24 @@ QASM for hardware. Attach the ACTION node only; the triggers are not tools.
 
 No environment variable gates tool usage. `N8N_COMMUNITY_PACKAGES_ALLOW_TOOL_USAGE` was removed in
 n8n 1.85.0 (March 2025), which turned tool usage on for every community node; do not tell users to
-set it. The variables n8n reads as of 2.42 concern community packages as a whole:
+set it. The variables n8n reads as of 3.6 concern community packages as a whole:
 `N8N_COMMUNITY_PACKAGES_ENABLED` (default true; false disables verified and unverified packages
 alike), `N8N_VERIFIED_PACKAGES_ENABLED` (default true), `N8N_UNVERIFIED_PACKAGES_ENABLED` (default
-true, false from n8n 3.0), `N8N_COMMUNITY_PACKAGES_PREVENT_LOADING` (default false),
+false since n8n 3.0, true before it), `N8N_COMMUNITY_PACKAGES_PREVENT_LOADING` (default false),
 `N8N_COMMUNITY_PACKAGES_REGISTRY`, `N8N_COMMUNITY_PACKAGES_AUTH_TOKEN`, and since n8n 2.21.0
 `N8N_COMMUNITY_PACKAGES_MANAGED_BY_ENV` with `N8N_COMMUNITY_PACKAGES`. This package is verified, so
 the n8n 3.0 default change does not affect it. n8n verifies each release separately: a version newer
-than the latest one n8n lists as verified counts as unverified until the listing catches up.
+than the latest one n8n lists as verified counts as unverified until the listing catches up. When
+`N8N_COMMUNITY_PACKAGES` installs it, give each entry `version` and `checksum` (the npm
+`dist.integrity` of that version): without a checksum n8n fetches it from api.n8n.io at every start
+and, with unverified packages off, refuses to start if that request times out, as an n8n 3.6.8 did on
+2026-12-18.
 Reference: https://docs.n8n.io/deploy/host-n8n/configure-n8n/basic-configuration/use-environment-variables/nodes
 
 ## Limits, quotas and plan notes
 
-- Open (free) plan: 10 minutes (600 seconds) of QPU time per 28-day rolling window; `batch` sessions
+- Open (free) plan: 10 minutes (600 seconds) of QPU time per 28-day rolling window, which IBM has
+  stated since November 2026 as the equivalent in resource units, 10 RUs; `batch` sessions
   only, never `dedicated` (error 1352), and a batch lives at most 10 minutes; failed jobs still
   consume quota; instances are us-east only. Since 16 March 2026 active Open Plan users can opt in
   to an additional 180 minutes over the following 12 months; IBM's plans page states no other
