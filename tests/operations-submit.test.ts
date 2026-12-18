@@ -127,6 +127,21 @@ describe('submitJob request body (TEST-01)', () => {
 			expect((bare.body.params as Record<string, unknown>).options).toBeUndefined();
 		});
 
+		it('leaves twirling_strategy to IBM when an expression gives no strategy', async () => {
+			for (const twirlingStrategy of [undefined, null, '', ' ']) {
+				const { body } = await learn({ noiseLearnerOptions: { twirlingStrategy } });
+				expect((body.params as Record<string, unknown>).options).toBeUndefined();
+			}
+		});
+
+		it('refuses a twirling strategy IBM does not define, before the submit', async () => {
+			for (const twirlingStrategy of ['Active', 'random', 3, ['all'], false]) {
+				await expect(learn({ noiseLearnerOptions: { twirlingStrategy } })).rejects.toThrow(
+					'Twirling Strategy must be one of active, active-accum, active-circuit, all.',
+				);
+			}
+		});
+
 		it('rejects a non-numeric layer depth instead of sending it', async () => {
 			await expect(learn({ noiseLearnerOptions: { layerPairDepths: '0, two' } })).rejects.toThrow(
 				/Layer Pair Depths/,

@@ -494,7 +494,9 @@ only the jobs that finished while n8n was down, once, and never the seeded histo
 `ibmQuantumTrigger` parameters:
 - `statusFilter` (labelled Trigger On; options: `any` default meaning any terminal status,
   `completed`, `failed`, `canceled`, `failedOrCanceled` meaning failed or canceled but not
-  completed): which terminal status fires.
+  completed): which terminal status fires. An expression that resolves to nothing keeps `any`;
+  any other value, `Completed` with a capital included, fails the poll rather than leaving a
+  trigger that never fires.
 - `limit` (number, default 50, max 200): jobs scanned per poll.
 - `tagFilter` (string, default ''): comma-separated tags; only jobs carrying ALL of them are
   considered. Set tags on Submit to route each workflow's jobs to its own trigger.
@@ -519,8 +521,8 @@ in a saved workflow, because the two nodes shape their output differently:
 `reason`, `reasonCode` and `reasonSolution` are identical on both. The payloads are deliberately
 left alone, since changing either would break workflows already running on it. Its parameters
 remain `errorFilter`
-(options: `any` default meaning failed or canceled, `failed`, `canceled`), plus the same
-`limit` and `tagFilter`.
+(options: `any` default meaning failed or canceled, `failed`, `canceled`; nothing keeps `any` and
+any other value fails the poll), plus the same `limit` and `tagFilter`.
 
 Output per job: `{ jobId, backend, status, reason, reasonCode, reasonSolution, job }`, carrying the
 failure reason IBM recorded (for example code 1517 for a non-ISA circuit), IBM's suggested solution,
@@ -789,8 +791,9 @@ count, so an estimator result ignores the name entirely.
   `repDelay` and `pecMaxOverhead` (number at least 0), `pecNoiseGain` (number at least 0 or `auto`),
   `zneNoiseFactors` (finite numbers), `noiseLearningLayerPairDepths` (whole numbers),
   `instanceLimit` (an integer of at least 1 unless `clearLimit` is on), `instanceLimitRu` (a number
-  above 0 unless `clearLimit` is on), a `rankBy` or
-  `processorFamily` outside its accepted form, an `updatedBefore` that is not a date, a gate
+  above 0 unless `clearLimit` is on), a `rankBy`, `groupBy` or noise learner
+  `twirlingStrategy` that is not one of the values its dropdown offers (nothing keeps the
+  default), a `processorFamily` outside its accepted form, an `updatedBefore` that is not a date, a gate
   `duration` that is not a number followed by a unit, a gate angle naming a parameter that
   `circuitParameters` did not declare, and register sizes. The fields read as text
   (`seedEstimator`, the twirling counts, `pecNoiseGain`, `zneNoiseFactors` and

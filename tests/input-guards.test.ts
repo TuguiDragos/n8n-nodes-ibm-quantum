@@ -16,8 +16,34 @@ import {
 	handleSession,
 	MAX_REGISTER_SIZE,
 	MAX_SESSION_ID_LENGTH,
+	optionalOption,
+	requireOption,
 } from '../nodes/IbmQuantum/operations';
-import { jobPost, makeExecuteContext, TEST_CTX, type HttpCall } from './fakeContext';
+import { fakeNode, jobPost, makeExecuteContext, TEST_CTX, type HttpCall } from './fakeContext';
+
+// An options field an expression set: nothing keeps the default, an offered value passes trimmed,
+// and anything else is refused by name, with the item index when there is one.
+describe('optionalOption and requireOption', () => {
+	const node = fakeNode();
+
+	it('keep the default for nothing and return an offered value', () => {
+		expect(optionalOption(undefined, 'Mode', ['a', 'b'], node)).toBeUndefined();
+		expect(optionalOption(null, 'Mode', ['a', 'b'], node, 0)).toBeUndefined();
+		expect(optionalOption('  ', 'Mode', ['a', 'b'], node, 0)).toBeUndefined();
+		expect(optionalOption(' b ', 'Mode', ['a', 'b'], node, 0)).toBe('b');
+		expect(requireOption('', 'Mode', ['a', 'b'], 'a', node)).toBe('a');
+		expect(requireOption('b', 'Mode', ['a', 'b'], 'a', node)).toBe('b');
+	});
+
+	it('refuse anything else, an exact match being the only match', () => {
+		for (const value of ['A', 'c', 1, true, ['a'], { a: 1 }]) {
+			expect(() => requireOption(value, 'Mode', ['a', 'b'], 'a', node, 3)).toThrow(
+				'Mode must be one of a, b.',
+			);
+		}
+		expect(() => optionalOption('c', 'Mode', ['a'], node)).toThrow('Mode must be one of a.');
+	});
+});
 
 // An expression can put anything into a parameter the UI types as string or number. These tests
 // pin the behaviour for values no UI control can produce but an expression can.

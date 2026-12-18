@@ -13,6 +13,11 @@ import { checkApiVersion, enrichApiError, getBaseUrl } from './transport';
 // so the bound is applied here where both triggers pass through.
 export const MAX_POLL_LIMIT = 200;
 
+// The values of the two Trigger On dropdowns, which tests/metadata.test.ts holds equal to the
+// options each trigger offers.
+export const STATUS_FILTERS = ['any', 'canceled', 'completed', 'failed', 'failedOrCanceled'];
+export const ERROR_FILTERS = ['any', 'canceled', 'failed'];
+
 // The dedupe cursor must stay larger than one scan window. If it were smaller, a job that fell off
 // the cursor while still inside the window would be emitted a second time.
 export const SEEN_JOB_CURSOR = 500;

@@ -622,6 +622,24 @@ describe('handleAccount endpoints (TEST-12)', () => {
 		expect((requests[0].qs as Record<string, unknown>).group_by).toBe('plan');
 	});
 
+	it('keeps the default key for a Group By an expression left empty', async () => {
+		for (const groupBy of [undefined, null, '', '  ']) {
+			const { ctx, requests } = makeExecuteContext({ params: { groupBy }, http: () => ({}) });
+			await handleAccount.call(ctx, TEST_CTX, 'getAnalyticsGrouped', 0);
+			expect((requests[0].qs as Record<string, unknown>).group_by).toBe('backend');
+		}
+	});
+
+	it('refuses a Group By the dropdown does not offer before any request', async () => {
+		for (const groupBy of ['Backend', 'nope', 5, ['plan'], { plan: true }, true]) {
+			const { ctx, requests } = makeExecuteContext({ params: { groupBy }, http: () => ({}) });
+			await expect(handleAccount.call(ctx, TEST_CTX, 'getAnalyticsGrouped', 0)).rejects.toThrow(
+				'Group By must be one of backend, instance, plan, subscription_id, user_id.',
+			);
+			expect(requests).toHaveLength(0);
+		}
+	});
+
 	it('forces group_by to instance on the by-date endpoint, the only value it accepts', async () => {
 		const { ctx, requests } = makeExecuteContext({ params: { groupBy: 'plan' }, http: () => ({}) });
 		await handleAccount.call(ctx, TEST_CTX, 'getAnalyticsByDate', 0);

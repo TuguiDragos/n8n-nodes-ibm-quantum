@@ -133,6 +133,20 @@ describe('IbmQuantumErrorTrigger.poll wiring (TEST-08)', () => {
 		expect((await errorPoll(makeErrorContext(canceled, 'canceled')))![0][0].json.jobId).toBe('c1');
 	});
 
+	// An unknown errorFilter fell through isErrorStatus to "fire on every failure or cancel".
+	it('keeps both endings for an empty Trigger On, and refuses one it does not know', async () => {
+		const failed = [{ id: 'f1', state: { status: 'Failed' } }];
+		for (const errorFilter of [null, '', ' ']) {
+			const result = await errorPoll(makeErrorContext(failed, errorFilter as unknown as string));
+			expect(result![0][0].json.jobId).toBe('f1');
+		}
+		for (const errorFilter of ['Failed', 'completed', 1, ['any']]) {
+			await expect(
+				errorPoll(makeErrorContext(failed, errorFilter as unknown as string)),
+			).rejects.toThrow('Trigger On must be one of any, canceled, failed.');
+		}
+	});
+
 	it('seeds then fires on a newly failed job in trigger mode', async () => {
 		// Re-implement a tiny stateful context so the cursor persists across two polls.
 		const staticData: Record<string, unknown> = {};

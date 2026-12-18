@@ -151,6 +151,31 @@ describe('IbmQuantumTrigger.poll deduplication', () => {
 	});
 });
 
+// Trigger On used to be read as whatever string arrived, and the matcher's last branch compares it
+// with the job status, so an unknown value such as "Completed" never matched anything: the trigger
+// polled forever and never fired, with nothing to say why.
+describe('IbmQuantumTrigger.poll Trigger On', () => {
+	const finished = { jobs: [{ id: 'j1', status: 'Completed' }] };
+
+	it('keeps any terminal state for a Trigger On an expression left empty', async () => {
+		for (const statusFilter of [undefined, null, '', ' ']) {
+			const { ctx } = makeContext(finished, {}, 'manual', { statusFilter });
+			const result = await poll(ctx);
+			expect(result![0].map((item) => item.json.id)).toEqual(['j1']);
+		}
+	});
+
+	it('refuses a Trigger On it does not know before polling, instead of never firing', async () => {
+		for (const statusFilter of ['Completed', 'done', 3, ['any']]) {
+			const { ctx, httpCalls } = makeContext(finished, {}, 'trigger', { statusFilter });
+			await expect(poll(ctx)).rejects.toThrow(
+				'Trigger On must be one of any, canceled, completed, failed, failedOrCanceled.',
+			);
+			expect(httpCalls()).toBe(0);
+		}
+	});
+});
+
 describe('IbmQuantumTrigger.poll query string', () => {
 	it('scans only finished jobs and drops circuit payloads', async () => {
 		const { ctx, requests } = makeContext({ jobs: [] }, {}, 'manual');

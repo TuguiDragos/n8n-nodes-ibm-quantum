@@ -18,9 +18,12 @@ import llmsIndex from '../llms.txt?raw';
 import { nodeProperties } from '../nodes/IbmQuantum/descriptions';
 import {
 	ADDITIONAL_OPTION_KEYS,
+	GROUP_BY_VALUES,
 	nonIsaInstructions,
 	RANK_METRICS,
+	TWIRLING_STRATEGIES,
 } from '../nodes/IbmQuantum/operations';
+import { ERROR_FILTERS, STATUS_FILTERS } from '../nodes/IbmQuantum/triggerPoll';
 import { IbmQuantum } from '../nodes/IbmQuantum/IbmQuantum.node';
 import codexAction from '../nodes/IbmQuantum/IbmQuantum.node.json';
 import { IbmQuantumErrorTrigger } from '../nodes/IbmQuantum/IbmQuantumErrorTrigger.node';
@@ -755,6 +758,27 @@ describe('AI tool exposure', () => {
 		const description = new IbmQuantum().description;
 		expect(description.version).toEqual([1, 2, 3]);
 		expect(description.defaultVersion).toBe(3);
+	});
+
+	// The options fields an expression can set are checked against these lists, so a value added to
+	// a dropdown and not to its list would be refused although the UI offers it.
+	it('checks every options field an expression can set against the values its dropdown offers', () => {
+		type Field = { name: string; options?: Array<{ value?: unknown; options?: unknown }> };
+		const valuesOf = (fields: Field[], name: string) =>
+			(fields.find((field) => field.name === name)?.options ?? [])
+				.map((option) => String(option.value))
+				.sort();
+		const learner = (nodeProperties as Field[]).find(
+			(property) => property.name === 'noiseLearnerOptions',
+		)?.options as Field[];
+		expect(valuesOf(nodeProperties as Field[], 'groupBy')).toEqual([...GROUP_BY_VALUES].sort());
+		expect(valuesOf(learner, 'twirlingStrategy')).toEqual([...TWIRLING_STRATEGIES].sort());
+		expect(
+			valuesOf(new IbmQuantumTrigger().description.properties as Field[], 'statusFilter'),
+		).toEqual([...STATUS_FILTERS].sort());
+		expect(
+			valuesOf(new IbmQuantumErrorTrigger().description.properties as Field[], 'errorFilter'),
+		).toEqual([...ERROR_FILTERS].sort());
 	});
 
 	// A parameter n8n does not display is dropped from the node's parameters before execute() runs,

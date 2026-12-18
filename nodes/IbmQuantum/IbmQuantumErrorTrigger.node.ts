@@ -7,8 +7,8 @@ import {
 	type IPollFunctions,
 } from 'n8n-workflow';
 
-import { extractJobStatus, parseCsvList } from './operations';
-import { extractStateError, isErrorStatus, pollJobs } from './triggerPoll';
+import { extractJobStatus, parseCsvList, requireOption } from './operations';
+import { ERROR_FILTERS, extractStateError, isErrorStatus, pollJobs } from './triggerPoll';
 
 export class IbmQuantumErrorTrigger implements INodeType {
 	description: INodeTypeDescription = {
@@ -77,7 +77,13 @@ export class IbmQuantumErrorTrigger implements INodeType {
 	};
 
 	async poll(this: IPollFunctions): Promise<INodeExecutionData[][] | null> {
-		const errorFilter = this.getNodeParameter('errorFilter', 'any') as string;
+		const errorFilter = requireOption(
+			this.getNodeParameter('errorFilter', 'any'),
+			'Trigger On',
+			ERROR_FILTERS,
+			'any',
+			this.getNode(),
+		);
 		// pollJobs clamps this: the UI maxValue is a hint an expression can ignore.
 		const limit = this.getNodeParameter('limit', 50);
 		const tagFilters = parseCsvList(this.getNodeParameter('tagFilter', ''));

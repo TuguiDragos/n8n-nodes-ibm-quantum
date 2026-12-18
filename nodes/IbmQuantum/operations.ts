@@ -305,6 +305,45 @@ export function requireBoolean(
 	return optionalBoolean(value, label, node, itemIndex) ?? fallback;
 }
 
+// An options field is a hint as well: an expression hands over whatever it produced. A value that
+// is not there, or text that is empty, keeps the field's own default, the release-wide rule; anything
+// else must be one of the values the dropdown offers, compared exactly. Group By and Twirling
+// Strategy sent any other value to IBM, whose refusal names no field, and a Trigger On it did not
+// know left a trigger that never fired, or fired on every failure, without a word.
+export function optionalOption(
+	value: unknown,
+	label: string,
+	allowed: readonly string[],
+	node: INode,
+	itemIndex?: number,
+): string | undefined {
+	if (value === undefined || value === null) return undefined;
+	if (typeof value === 'string' && value.trim() === '') return undefined;
+	const choice = asTrimmedString(value);
+	if (allowed.includes(choice)) return choice;
+	throw new NodeOperationError(
+		node,
+		`${label} must be one of ${allowed.join(', ')}.`,
+		itemIndex === undefined ? {} : { itemIndex },
+	);
+}
+
+export function requireOption(
+	value: unknown,
+	label: string,
+	allowed: readonly string[],
+	fallback: string,
+	node: INode,
+	itemIndex?: number,
+): string {
+	return optionalOption(value, label, allowed, node, itemIndex) ?? fallback;
+}
+
+// The values of the Group By and Twirling Strategy dropdowns, which tests/metadata.test.ts holds
+// equal to the options descriptions.ts offers.
+export const GROUP_BY_VALUES = ['backend', 'instance', 'plan', 'subscription_id', 'user_id'];
+export const TWIRLING_STRATEGIES = ['active', 'active-accum', 'active-circuit', 'all'];
+
 export function handleCircuitBuild(this: IExecuteFunctions, itemIndex: number): IDataObject {
 	const node = this.getNode();
 	const numQubits = requireRegisterSize(
@@ -1861,8 +1900,14 @@ async function submitNoiseLearnerJob(
 	);
 	if (depths) options.layer_pair_depths = depths;
 
-	const strategy = learner.twirlingStrategy;
-	if (typeof strategy === 'string' && strategy) options.twirling_strategy = strategy;
+	const strategy = optionalOption(
+		learner.twirlingStrategy,
+		'Twirling Strategy',
+		TWIRLING_STRATEGIES,
+		this.getNode(),
+		itemIndex,
+	);
+	if (strategy !== undefined) options.twirling_strategy = strategy;
 
 	const params: IDataObject = { version: 2, circuits };
 	if (Object.keys(options).length > 0) params.options = options;
@@ -3003,7 +3048,14 @@ export async function handleAccount(
 	if (analyticsEndpoint !== undefined) {
 		const qs = analyticsQuery.call(this, itemIndex);
 		if (operation === 'getAnalyticsGrouped') {
-			qs.group_by = this.getNodeParameter('groupBy', itemIndex, 'backend') as string;
+			qs.group_by = requireOption(
+				this.getNodeParameter('groupBy', itemIndex, 'backend'),
+				'Group By',
+				GROUP_BY_VALUES,
+				'backend',
+				this.getNode(),
+				itemIndex,
+			);
 		}
 		// The by-date endpoint requires group_by and accepts only this one value.
 		if (operation === 'getAnalyticsByDate') qs.group_by = 'instance';

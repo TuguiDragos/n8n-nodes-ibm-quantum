@@ -7,8 +7,8 @@ import {
 	type IPollFunctions,
 } from 'n8n-workflow';
 
-import { extractJobStatus, isTerminalStatus, parseCsvList } from './operations';
-import { isErrorStatus, pollJobs, withErrorDetails } from './triggerPoll';
+import { extractJobStatus, isTerminalStatus, parseCsvList, requireOption } from './operations';
+import { isErrorStatus, pollJobs, STATUS_FILTERS, withErrorDetails } from './triggerPoll';
 
 // Decide whether a job in the given status should fire the trigger.
 export function jobMatchesFilter(status: string, statusFilter: string): boolean {
@@ -90,7 +90,13 @@ export class IbmQuantumTrigger implements INodeType {
 	};
 
 	async poll(this: IPollFunctions): Promise<INodeExecutionData[][] | null> {
-		const statusFilter = this.getNodeParameter('statusFilter', 'any') as string;
+		const statusFilter = requireOption(
+			this.getNodeParameter('statusFilter', 'any'),
+			'Trigger On',
+			STATUS_FILTERS,
+			'any',
+			this.getNode(),
+		);
 		// pollJobs clamps this: the UI maxValue is a hint an expression can ignore.
 		const limit = this.getNodeParameter('limit', 50);
 		const tagFilters = parseCsvList(this.getNodeParameter('tagFilter', ''));
