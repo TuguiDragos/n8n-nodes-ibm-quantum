@@ -136,8 +136,11 @@ n8n 2.36 up to 3.5 require Node.js 24, Node.js 22 is enough only for n8n 2.35 an
   global such as `DecompressionStream` would slip past the rule, but the ruleset changes on its own
   schedule and a workaround is the first thing to break.
 - **The `n8n-workflow` pin follows the version n8n stable ships.** It is exact, not a caret, so it
-  has to be bumped by hand: check `npm view n8n dependencies.n8n-workflow` weekly, since n8n
-  publishes on Tuesdays, and run the whole suite on the new version in the same change.
+  has to be bumped by hand: check `npm view n8n-workflow@stable version` weekly, since n8n
+  publishes on Tuesdays, and run the whole suite on the new version in the same change. Do not ask
+  `npm view n8n`: n8n stopped publishing itself to npm with 3.0, Docker being its only
+  distribution, so the `n8n` package stays at the last 2.x release and names a 2.x `n8n-workflow`.
+  The `stable` tag matched the release on 2026-12-18: n8n 3.6.8 ships `n8n-workflow` 3.6.2.
 - **CI installs npm 11 on every Node version before `npm ci`.** Node 22 ships npm 10, and npm 10
   and npm 11 disagree about optional peers: npm 11 leaves out the `ignore` that
   `@langchain/community`, deep in the `@n8n/node-cli` tree, declares as one, and npm 10 then
@@ -147,8 +150,8 @@ n8n 2.36 up to 3.5 require Node.js 24, Node.js 22 is enough only for n8n 2.35 an
   npm 11 and nothing more. Keep the pin at 11 rather than latest: Node 26 ships npm 11, and npm 12
   is a new major that could split the lockfile again. The same split surfaced the other way round
   before 0.3.3 was tagged, when a lockfile npm 10 wrote lacked the platform binaries npm 11 expects.
-- **Lint fails on warnings.** `npm run lint` passes `--max-warnings 0`, because seven rules in the
-  ruleset are `warn` rather than `error` and the scanner's verdict counts only errors. Without the
+- **Lint fails on warnings.** `npm run lint` passes `--max-warnings 0`, because thirteen rules in
+  the ruleset are `warn` rather than `error` and the scanner's verdict counts only errors. Without the
   flag, a deletion that orphaned a file would pass CI green.
 - **The verification scanner exits 0 on a failed scan.** It prints its verdict and falls through, a
   missing provenance attestation and a 404 for the package name alike, so `npm run scan` pipes it

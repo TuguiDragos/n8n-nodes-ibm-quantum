@@ -48,6 +48,7 @@ export class IbmQuantumTrigger implements INodeType {
 				displayName: 'Trigger On',
 				name: 'statusFilter',
 				type: 'options',
+				required: true,
 				description:
 					'Which finished jobs start the workflow. Only terminal states are considered, so a queued or running job never fires; the poll re-checks it later. Each job fires once, tracked by ID across polls.',
 				options: [
@@ -73,6 +74,9 @@ export class IbmQuantumTrigger implements INodeType {
 				default: 50,
 				description: 'Max number of results to return',
 			},
+			// Optional on purpose, and kept at the top level: moving it into a collection changes its
+			// path, which needs a new trigger version (see AGENTS.md).
+			// eslint-disable-next-line @n8n/community-nodes/non-required-fields-in-collection
 			{
 				displayName: 'Tags',
 				name: 'tagFilter',

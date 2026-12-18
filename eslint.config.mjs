@@ -6,11 +6,11 @@ import n8nNodesBase from 'eslint-plugin-n8n-nodes-base';
 
 // Mirrors the config the official verification scanner builds (buildScanConfig in
 // @n8n/scan-community-package), so the rules and their severities are the ones the gate applies.
-// The `lint` script then goes one step further and passes --max-warnings 0. Seven of these rules
-// ship as `warn` rather than `error`, among them no-dead-files, resource-operation-pattern and
-// node-registration-complete, and the scanner's verdict is errorCount alone. Without the flag
-// eslint exits 0 on a warning, so a deletion that orphaned a file, or a resource shape the plugin
-// dislikes, would pass CI green and only ever be seen by a human reviewer.
+// The `lint` script then goes one step further and passes --max-warnings 0. Thirteen of these rules
+// ship as `warn` rather than `error`, among them no-dead-files, node-registration-complete and
+// valid-codex-file, and the scanner's verdict is errorCount alone. Without the flag eslint exits 0
+// on a warning, so a deletion that orphaned a file, or a codex file that drifted from its node,
+// would pass CI green and only ever be seen by a human reviewer.
 // Three things are easy to miss, and were missing before:
 //   - the scanner also applies eslint-plugin-n8n-nodes-base (community, credentials and
 //     nodes rulesets), not only @n8n/eslint-plugin-community-nodes;
@@ -51,6 +51,13 @@ export default tseslint.config(
 	{
 		files: ['package.json'],
 		rules: { ...n8nNodesBase.configs.community.rules },
+	},
+	{
+		// valid-codex-file (plugin 1.7) wants nodeVersion "2.0" for a node whose defaultVersion is 2, while
+		// the n8n review asked twice for "1.0"; tests/metadata.test.ts pins the value the review asked for
+		// and checks the rest of the codex shape itself.
+		files: ['nodes/**/*.node.json'],
+		rules: { '@n8n/community-nodes/valid-codex-file': 'off' },
 	},
 	{
 		files: ['package.json', '{nodes,credentials}/**/*.json'],

@@ -648,7 +648,7 @@ export const nodeProperties: INodeProperties[] = [
 		type: 'boolean',
 		default: false,
 		description: 'Whether to return all results or only up to a given limit',
-		hint: 'Follows the next link IBM sends, 50 workloads per request, and stops after 20 pages, adding truncated: true to the output when more remain',
+		hint: 'Follows the next link IBM sends, 50 workloads per request, up to 20 pages; adds truncated: true when more remain',
 		displayOptions: { show: { resource: ['workload'], operation: ['list'] } },
 	},
 	{
@@ -1609,7 +1609,7 @@ export const nodeProperties: INodeProperties[] = [
 		type: 'boolean',
 		default: false,
 		description: 'Whether to return all results or only up to a given limit',
-		hint: 'Walks the listing 200 jobs per request from the Offset filter and stops after 50 pages, adding truncated: true to the output when more remain',
+		hint: 'Reads 200 jobs per request from the Offset filter, up to 50 pages; adds truncated: true when more remain',
 		displayOptions: { show: { resource: ['job'], operation: ['list'] } },
 	},
 	{
