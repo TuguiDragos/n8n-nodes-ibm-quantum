@@ -40,15 +40,15 @@ retired website is gone.
 
 ### Dependencies
 
-- `n8n-workflow` 2.42.2 to 3.6.2, the version n8n 3.6.8 ships; `@n8n/node-cli` 0.51.3 to 1.6.5 and
-  the community nodes ruleset 0.35.0 to 1.7.1; vitest and its coverage 5.1.2, prettier 3.10.3,
+- `n8n-workflow` 2.42.2 to 3.6.2, the version n8n 3.6.8 ships; `@n8n/node-cli` 0.51.3 to 1.7.3 and
+  the community nodes ruleset 0.35.0 to 1.7.1, the line the verification scanner uses; vitest and its coverage 5.1.2, prettier 3.10.3,
   typescript-eslint 8.76.0, @types/node 26.6.12 and globals 17.15.0. eslint stays at 9.29.0, which
   the ruleset requires exactly, and TypeScript at 6.0.3, since typescript-eslint stops below 6.1.
 - The lockfile carries the fixed vite 8.4.4, cross-spawn 7.1.2, undici 7.30.5, follow-redirects
-  1.16.3 and handlebars 4.7.10, which close 13 of the 14 open Dependabot alerts, the three critical
-  ones among them. `npm audit` goes from 43 findings, 4 critical, to 39, none critical: 14
-  advisories on 8 packages, every one behind a pin in the n8n tooling or in `n8n-workflow`, which
-  SECURITY.md lists. The fourteenth alert, on minimatch, waits on n8n.
+  1.16.3, handlebars 4.7.10 and qs 6.17.1, which close 13 of the 14 Dependabot alerts open before
+  and the qs one opened after. `npm audit` goes from 43 findings, 4 critical, to 33, none critical:
+  10 advisories on 6 packages, every one behind a pin in the n8n tools or in `n8n-workflow`, which
+  SECURITY.md lists. The four alerts left, on css-what, glob and minimatch, wait on n8n.
 - CI installs npm 11 on every Node version, so a lockfile written by npm 11, a Dependabot one
   included, installs on Node 22 too. CI runs on Node 22, 24 and 26, and publish and scan on 26.
 

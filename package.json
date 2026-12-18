@@ -78,7 +78,7 @@
   "devDependencies": {
     "@eslint/js": "9.29.0",
     "@n8n/eslint-plugin-community-nodes": "^1.7.1",
-    "@n8n/node-cli": "^1.6.5",
+    "@n8n/node-cli": "^1.7.3",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "9.29.0",
