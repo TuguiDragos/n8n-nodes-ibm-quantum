@@ -21,10 +21,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          # Node 24, not 22, because trusted publishing needs npm 11.5.1 or newer and Node 22
-          # still ships npm 10.9.x. Node 24 ships 11.16. This only affects the publishing
-          # runtime; the package itself supports Node 22 and 24 alike.
-          node-version: '24'
+          # Node 26 LTS, not 22, because trusted publishing needs npm 11.5.1 or newer and Node 22
+          # still ships npm 10.9.x. Node 26 ships 11.21. This only affects the publishing
+          # runtime; the package itself supports Node 22, 24 and 26 alike.
+          node-version: '26'
           registry-url: 'https://registry.npmjs.org'
           # No dependency cache on the job that holds the OIDC token: setup-node's own trusted
           # publishing guidance is that a poisoned cache can expose credentials, that token

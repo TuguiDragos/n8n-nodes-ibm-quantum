@@ -352,15 +352,18 @@ describe('documented surface', () => {
 		expect(claim?.[1]).toBe(PACKAGE.version);
 	});
 
-	// n8n 2.36 moved its engines requirement to Node 24 without announcing it, and four documents
-	// here said "Node.js 22 or 24" as if the two were interchangeable. They are hand-written, so
-	// this pins the wording that replaced it and fails if the old phrase comes back anywhere.
-	it('names Node 24 as the runtime and Node 22 only for n8n 2.35 and older', () => {
+	// n8n 2.36 moved its engines requirement to Node 24 without announcing it, and n8n 3.6 moved it
+	// again, to Node 26 LTS. Four documents here once said "Node.js 22 or 24" as if the versions
+	// were interchangeable. They are hand-written, so this pins the wording that replaced it, and
+	// the CI leg that runs on the version current n8n requires.
+	it('names Node 26 LTS as the runtime, Node 24 up to n8n 3.5 and Node 22 only for 2.35 and older', () => {
 		for (const text of [readme, llmsFull, agents, contributing]) {
 			expect(text).not.toMatch(/Node(\.js)? 22 or (24|newer)/);
 			expect(text).toMatch(/n8n 2\.35\s+and\s+older/);
+			expect(text).toMatch(/Node(\.js)? 26 LTS/);
 		}
-		expect(readme).toContain('badge/node-24');
+		expect(readme).toContain('badge/node-26%20LTS');
+		expect(ci).toMatch(/node-version: \[[^\]]*'26'[^\]]*\]/);
 		expect(PACKAGE.engines.node).toBe('>=22');
 	});
 

@@ -8,8 +8,9 @@ which documents every operation, parameter and output shape. This file is about 
 A verified n8n community node for the IBM Quantum Platform, wrapping the Qiskit Runtime REST API
 (renamed IBM Quantum Compute Service by IBM in July 2026; the endpoints are unchanged) and, for the
 two instance-settings operations, IBM Cloud's Resource Controller. Three node classes and one
-credential. TypeScript, zero runtime dependencies, Node.js 24: n8n 2.36 and later require it,
-Node.js 22 is enough only for n8n 2.35 and older, and `engines.node` stays `>=22` so CI tests both.
+credential. TypeScript, zero runtime dependencies, Node.js 26 LTS: n8n 3.6 and later require it,
+n8n 2.36 up to 3.5 require Node.js 24, Node.js 22 is enough only for n8n 2.35 and older, and
+`engines.node` stays `>=22` so CI tests all three.
 
 ## Layout
 
@@ -138,11 +139,11 @@ Node.js 22 is enough only for n8n 2.35 and older, and `engines.node` stays `>=22
   has to be bumped by hand: check `npm view n8n dependencies.n8n-workflow` weekly, since n8n
   publishes on Tuesdays, and run the whole suite on the new version in the same change.
 - **One lockfile has to satisfy both npm versions CI uses.** CI runs `npm ci` under npm 10 on Node
-  22 and npm 11 on Node 24, and the two disagree about optional peers: npm 11 leaves out the
+  22 and npm 11 on Node 24 and 26, and the two disagree about optional peers: npm 11 leaves out the
   `ignore` that `@langchain/community`, deep in the `@n8n/node-cli` tree, declares as one, and
   npm 10 then refuses to install with "Missing: ignore@7.0.12 from lock file" (7.0.9 before
   0.6.1; the version follows the newest `ignore` 7 release). After any
-  `npm install` on Node 24, run `npm ci` under Node 22 as well, and if that entry is gone, put
+  `npm install` on Node 24 or 26, run `npm ci` under Node 22 as well, and if that entry is gone, put
   `node_modules/@n8n/ai-utilities/node_modules/ignore` back where npm 10 places it. The same split
   surfaced the other way round before 0.3.3 was tagged, when a lockfile npm 10 wrote lacked the
   platform binaries npm 11 expects.

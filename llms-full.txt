@@ -17,9 +17,10 @@ Unofficial, community-maintained package. Not affiliated with, endorsed by, or s
   July 2026; the endpoints, headers and payloads are unchanged.
 - Zero runtime dependencies. No Qiskit, no Python. Circuits travel as OpenQASM 3 strings, or as
   base64 QPY when you have Qiskit available to produce it.
-- Requires Node.js 24 on the n8n host when n8n is 2.36 or later, which is n8n's own engines
-  requirement since 2.36.0 (August 2026); Node.js 22 (22.22 or newer) is enough only for n8n 2.35
-  and older. The package's own `engines.node` is `>=22`, so it installs on either. Targets the
+- Requires the Node.js the n8n host's version declares: Node.js 26 LTS for n8n 3.6 and later
+  (n8n's own engines requirement since 3.6.0, December 2026), Node.js 24 for n8n 2.36 up to 3.5
+  (since 2.36.0, August 2026), and Node.js 22 (22.22 or newer) only for n8n 2.35
+  and older. The package's own `engines.node` is `>=22`, so it installs on all three. Targets the
   current IBM Quantum Platform (quantum.cloud.ibm.com), NOT the retired legacy platform
   (api.quantum-computing.ibm.com).
 - Repository: https://github.com/TuguiDragos/n8n-nodes-ibm-quantum

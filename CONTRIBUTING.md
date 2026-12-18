@@ -8,7 +8,7 @@ Bug reports and pull requests are both welcome. For anything larger than a fix, 
 
 ## Prerequisites
 
-Node.js 24 and npm. n8n 2.36 and later require Node 24, so develop and link against that. Node.js 22 (22.22 or newer) still lints, builds and tests the package and CI runs both, because n8n 2.35 and older run on it and `engines.node` stays `>=22`.
+Node.js 26 LTS and npm. n8n 3.6 and later require Node 26, so develop and link against that; n8n 2.36 up to 3.5 require Node 24. Node.js 22 (22.22 or newer) still lints, builds and tests the package and CI runs all three, because n8n 2.35 and older run on it and `engines.node` stays `>=22`.
 
 ## Setup
 
@@ -16,7 +16,7 @@ Node.js 24 and npm. n8n 2.36 and later require Node 24, so develop and link agai
 npm install
 ```
 
-`isolated-vm`, a native transitive development dependency pulled in by `n8n-workflow`, is not needed to lint, build or test this package. It ships prebuilt binaries for Node 22 and 24, but skipping its install scripts saves the download and keeps the install working on any Node release it has no prebuild for, which is what CI does on both versions:
+`isolated-vm`, a native transitive development dependency pulled in by `n8n-workflow`, is not needed to lint, build or test this package. Its version 7, the one `n8n-workflow` now pulls in, declares Node 24 or newer, and skipping its install scripts saves the download and keeps the install working on any Node release it has no prebuild for, which is what CI does on every version:
 
 ```bash
 npm install --ignore-scripts
@@ -51,7 +51,7 @@ Restart n8n, then search the nodes panel for "IBM Quantum". Every change needs a
 | `npm run test:coverage` | The same suite with coverage, checked against the thresholds in `vitest.config.mts` |
 | `npm run scan` | The official n8n community package scanner, run against the published package before submitting for verification. The scanner prints its verdict and exits 0 either way, so the script pipes it through `scripts/scan-verdict.mjs`, which passes its output through and exits 1 on anything that is not a pass |
 
-CI runs `lint`, `n8n-node lint`, `format:check`, `build` and `test:coverage` on Node 24, the version n8n has required since 2.36, and on Node 22, which n8n 2.35 and older still run on, and coverage is a gate rather than a report: the thresholds in `vitest.config.mts` are 100 for statements, branches, functions and lines, so a new line without a test fails the build. Please run those five before opening a pull request.
+CI runs `lint`, `n8n-node lint`, `format:check`, `build` and `test:coverage` on Node 26 LTS, the version n8n has required since 3.6, on Node 24, which n8n 2.36 up to 3.5 require, and on Node 22, which n8n 2.35 and older still run on, and coverage is a gate rather than a report: the thresholds in `vitest.config.mts` are 100 for statements, branches, functions and lines, so a new line without a test fails the build. Please run those five before opening a pull request.
 
 None of those touches IBM. `scripts/qa-run.mjs` does: pointed at a running n8n with the node linked in, it creates workflows through the n8n public API, a webhook one for every read operation, for the local circuit guards and for the session and job lifecycles, and one per polling trigger, which it activates and then waits for, runs them against your account, prints each node's output and deletes the workflows again. It needs `N8N_API_KEY` and `QA_CRED_ID` (the id of the IBM Quantum credential in that n8n); `N8N_BASE`, `QA_BACKEND`, `QA_PREFIX` and `KEEP=1` are optional, and the Noise Learner and identity probe phases run only with `QA_NOISE_LEARNER=1` and `QA_IDENTITY_PROBE=1`. The Sampler and Estimator phases submit real jobs and spend QPU quota, so it is a release check rather than a pull request check.
 
