@@ -14,17 +14,32 @@ interface RunOptions {
 	continueOnFail?: boolean;
 	typeVersion?: number;
 	respond?: (call: HttpCall, index: number) => unknown;
+	apiVersion?: string;
+	withoutHints?: boolean;
 }
 
 function run(opts: RunOptions) {
 	const requests: HttpCall[] = [];
+	const warnings: unknown[] = [];
+	const hints: unknown[] = [];
 	const node = fakeNode(opts.typeVersion ?? 2);
 	const ctx = {
 		getInputData: () => Array.from({ length: opts.items }, (_, i) => ({ json: { i } })),
 		getNode: () => node,
 		continueOnFail: () => opts.continueOnFail ?? false,
-		logger: { warn: () => {}, info: () => {}, debug: () => {}, error: () => {} },
-		getCredentials: async () => ({ region: 'us-east', apiVersion: '2026-04-15' }),
+		logger: {
+			warn: (message: unknown) => warnings.push(message),
+			info: () => {},
+			debug: () => {},
+			error: () => {},
+		},
+		addExecutionHints: opts.withoutHints
+			? undefined
+			: (...added: unknown[]) => hints.push(...added),
+		getCredentials: async () => ({
+			region: 'us-east',
+			apiVersion: opts.apiVersion ?? '2026-04-15',
+		}),
 		getNodeParameter: (name: string, itemIndex?: number, fallback?: unknown) => {
 			const per = opts.perItem?.[itemIndex ?? 0];
 			if (per && name in per) return per[name];
@@ -41,6 +56,8 @@ function run(opts: RunOptions) {
 	return new IbmQuantum().execute.call(ctx as never).then((out) => ({
 		out: out as Array<Array<{ json: unknown; pairedItem?: unknown }>>,
 		requests,
+		warnings,
+		hints,
 	}));
 }
 
@@ -222,5 +239,42 @@ describe('the @version gate keeps mode and sessionMode apart', () => {
 			respond: () => ({ id: 's1' }),
 		});
 		expect((requests[0].body as { mode: string }).mode).toBe('batch');
+	});
+});
+
+describe('an API Version that IBM has deprecated', () => {
+	const message =
+		"The credential's API Version 2025-01-01 is deprecated and IBM has scheduled it for removal. Update it to 2026-04-15.";
+
+	it('is logged and shown under the output once, and the run goes on', async () => {
+		const { requests, warnings, hints } = await run({
+			items: 2,
+			apiVersion: '2025-01-01',
+			shared: { resource: 'job', operation: 'getStatus' },
+			perItem: [{ jobId: 'a' }, { jobId: 'b' }],
+		});
+		expect(requests).toHaveLength(2);
+		expect(warnings).toEqual([message]);
+		expect(hints).toEqual([{ message, type: 'warning', location: 'outputPane' }]);
+	});
+
+	it('still runs on an n8n that cannot show execution hints', async () => {
+		const { requests, warnings } = await run({
+			items: 1,
+			apiVersion: '2025-01-01',
+			withoutHints: true,
+			shared: { resource: 'job', operation: 'getStatus', jobId: 'a' },
+		});
+		expect(requests).toHaveLength(1);
+		expect(warnings).toEqual([message]);
+	});
+
+	it('stays quiet for the current version', async () => {
+		const { warnings, hints } = await run({
+			items: 1,
+			shared: { resource: 'job', operation: 'getStatus', jobId: 'a' },
+		});
+		expect(warnings).toEqual([]);
+		expect(hints).toEqual([]);
 	});
 });

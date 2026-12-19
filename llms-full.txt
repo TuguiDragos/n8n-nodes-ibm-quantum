@@ -98,7 +98,8 @@ value passes; circuit operations never read the credential, so they skip the che
   with `The credential's API Version is not a YYYY-MM-DD date. Use 2026-04-15.` Without the check,
   IBM would reject the request with an error naming neither the field nor the cause.
 - A real date older than `2026-04-15` is accepted, because those versions still answer today. The
-  action node writes a warning to the n8n log:
+  action node writes a warning to the n8n log, and shows the same text as a warning hint under its
+  output:
   `The credential's API Version <date> is deprecated and IBM has scheduled it for removal. Update it to 2026-04-15.`
 - The triggers and the backend dropdown run the same check, but they raise only the two failures
   above and log no warning.

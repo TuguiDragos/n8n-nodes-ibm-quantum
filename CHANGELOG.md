@@ -32,6 +32,9 @@ current IBM and n8n documentation, claim by claim.
   every failure.
 - The **QPY Circuit** field says that IBM has refused QPY older than version 13, which Qiskit 1.3
   introduced, since November 2026.
+- A credential on an API Version that IBM has deprecated now also gets a warning under the output
+  of the node, not only in the server log, where most users never saw it. Three of those versions
+  end on 2027-01-01.
 - The texts in the node panel follow resource units as well: Get Usage, Get Metrics and Set Cost
   Limit no longer speak of seconds alone. The Observables field no longer says that IBM checks the
   length at submit time, since a mismatch fails the job after it is queued, with code 1501. The RZZ
@@ -92,7 +95,7 @@ current IBM and n8n documentation, claim by claim.
 ### Testing
 
 - `npm run lint`, `npx --no -- n8n-node lint`, `npm run format:check`, `npm run build` and
-  `npm run test:coverage` pass: 1192 tests in 25 files, 100 for statements, branches, functions and
+  `npm run test:coverage` pass: 1195 tests in 25 files, 100 for statements, branches, functions and
   lines, on Node 24 and 26, and in a node:22 container with npm 11 at the path GitHub Actions uses.
 - Live on n8n 3.6.8, recorded in TESTING.md: the published 0.6.1 installed from the verified
   listing, its four node types and the credential registered, the connection test passed, and all

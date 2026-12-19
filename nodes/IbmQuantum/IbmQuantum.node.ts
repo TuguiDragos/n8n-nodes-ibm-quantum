@@ -122,7 +122,15 @@ export class IbmQuantum implements INodeType {
 						if (problem?.fatal) {
 							throw new NodeOperationError(this.getNode(), problem.message, { itemIndex: i });
 						}
-						if (problem) this.logger.warn(problem.message);
+						if (problem) {
+							this.logger.warn(problem.message);
+							// The log reaches only whoever runs the server, so the editor shows it too.
+							this.addExecutionHints?.({
+								message: problem.message,
+								type: 'warning',
+								location: 'outputPane',
+							});
+						}
 						ctx = {
 							baseUrl: getBaseUrl(credentials.region as string),
 							instanceCrn: credentials.instanceCrn as string,

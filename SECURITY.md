@@ -77,10 +77,11 @@ No telemetry, no analytics, no third party of any kind.
 
 The node itself never touches the filesystem. The polling triggers keep a cursor, the ids of the
 jobs they have already seen, in the static data n8n keeps for the workflow, so a poll does not emit
-the same job twice. n8n 3 stores it in its `poller_state` table. That cursor holds no credentials.
+the same job twice. n8n 3.4 and later store it in their `poller_state` table. That cursor holds no credentials.
 
 The node writes to the n8n log only through the n8n logger: the API Version deprecation notice and
-each submit warning. Neither carries a credential value. The notice names a version already proved
+each submit warning. The deprecation notice also shows as a hint under the output of the node.
+Neither carries a credential value. The notice names a version already proved
 to be a date, and a warning names gates, angles, qubit pairs and the backend.
 
 ## Reporting a vulnerability
