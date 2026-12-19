@@ -5,7 +5,8 @@ describes three test rounds in full:
 
 - 2026-09-10, the confirmation campaign for 0.6.0, in eight rounds;
 - 2026-12-18, a compatibility round on n8n 3.6.8, which submitted no job;
-- 2026-12-19, Set Cost Limit in resource units and the new refusals of 0.7.0, with no job either.
+- 2026-12-19, the live round for 0.7.0: every read operation, both triggers, Set Cost Limit in
+  resource units, the new refusals and one real job.
 
 For the days before 2026-09-10, it points to CHANGELOG.md, which records what each release
 measured.
@@ -54,20 +55,24 @@ The 2026-09-10 record is the totals, the By day table, the job table and the eig
 day. Every measured number in it comes from that listing or from the n8n execution store. The
 store was decoded from the database n8n writes, never from a console print.
 
+One more job went through the node after that listing: the Bell job of 2026-12-19, an OpenQASM 3
+Sampler job. Its row in the totals, the By day table and the job table comes from its own Get
+Results and Get Metrics output, so the totals below come to 284.
+
 In those rounds, a documented-shape checker holding the 45 output shapes transcribed from
 `llms-full.txt` compared every output key by key. For a shape the node builds itself, any key
 beyond the documented ones counts as a violation.
 
 ## Totals
 
-All 283 jobs that went through the node, from the first to the last.
+All 284 jobs that went through the node, from the first to the last.
 
 | jobs through the node | completed | failed | cancelled | QPU seconds | first | last |
 | --- | --- | --- | --- | --- | --- | --- |
-| 283 | 187 | 68 | 28 | 1799 (30.0 minutes) | 2026-06-24 19:39 | 2026-09-10 20:27 |
+| 284 | 188 | 68 | 28 | 1802 (30.0 minutes) | 2026-06-24 19:39 | 2026-12-19 08:16 |
 
-- By program: 238 Sampler, 29 Estimator, 16 Noise Learner.
-- By backend: 123 on `ibm_fez`, 81 on `ibm_marrakesh`, 79 on `ibm_kingston`. All three are Heron
+- By program: 239 Sampler, 29 Estimator, 16 Noise Learner.
+- By backend: 124 on `ibm_fez`, 81 on `ibm_marrakesh`, 79 on `ibm_kingston`. All three are Heron
   r2 devices with 156 qubits.
 
 Failed and cancelled jobs are part of the record on purpose. Most were sent to measure exactly how
@@ -95,6 +100,7 @@ One row for each day with jobs. The notes under the table say what each group of
 | 2026-09-07 | 34 | 27 | 7 | 0 | 236 | ibm_fez, ibm_kingston, ibm_marrakesh |
 | 2026-09-08 | 18 | 11 | 3 | 4 | 89 | ibm_marrakesh |
 | 2026-09-10 | 77 | 51 | 14 | 12 | 879 | ibm_fez, ibm_kingston, ibm_marrakesh |
+| 2026-12-19 | 1 | 1 | 0 | 0 | 3 | ibm_fez |
 
 - The days before 2026-09-07 are the hardware runs made while building 0.1.x through 0.5.0, and
   proving 0.5.0 afterwards. CHANGELOG.md records, release by release, what each of them measured.
@@ -110,22 +116,50 @@ One row for each day with jobs. The notes under the table say what each group of
   QPU seconds. CHANGELOG.md summarises them under Verified on hardware.
 - 2026-09-10 is the confirmation campaign for 0.6.0, described in full below: 77 jobs and 879 QPU
   seconds, 14.7 minutes of hardware time, in eight rounds.
+- 2026-12-19 is the live round for 0.7.0, also described below, with one Bell job on `ibm_fez`.
 
-## 2026-12-19: Set Cost Limit in resource units, live, no jobs
+## 2026-12-19: the live round for 0.7.0, with one job
 
-This round tested what the round before could not: Set Cost Limit on node version 3, which works in
-resource units (RUs), and the four refusals added to 0.7.0 after it. Nothing was submitted, so it
-adds no job and no QPU second to the totals above.
+This round ran the code of 0.7.0 against the live account before its release. It covered what the
+round before could not: every read operation on node version 3, both triggers, Set Cost Limit in
+resource units (RUs), the refusals added to 0.7.0, and one real job from submit to results. The job
+is in the totals above.
 
 ### Environment
 
 - The same n8n 3.6.8 container as on 2026-12-18, with the same credential and the same Open plan
   instance.
-- The build of 0.7.0 at commit `0bf026a` was copied in as a custom extension, so its node type was
-  `CUSTOM.ibmQuantum`, on versions 1, 2 and 3.
+- The build of 0.7.0 was copied in as a custom extension, at commit `0bf026a` for the cost limit
+  steps and at `7a37a1b` for the rest. Its node types were `CUSTOM.ibmQuantum`, on versions 1, 2
+  and 3, and the two `CUSTOM` triggers, on version 1.
 - Before the round, the instance limit read 600 seconds, which IBM showed as 10.0002 RU.
 
-### What ran
+### Every read operation on version 3
+
+All 24 read operations and both Circuit operations ran in one workflow, each as a node on version
+3, and each returned its documented shape:
+
+- Account: Get Usage, Get Instance, Get Configuration, Get Account Configuration, Get Many
+  Instances, Get Usage Analytics, Get Usage Analytics Grouped, Get Usage Analytics Grouped by Date,
+  Get Usage Analytics Filters and Get API Versions.
+- Backend: Get Many, then Get Configuration, Get Defaults, Get Properties and Get Status on
+  `ibm_kingston`, and Get Least Busy.
+- Job: Get Status, Get Results, Get Logs and Get Metrics on the completed job
+  `dahh39hhvn6c73cs0s40` of 2026-09-10, then Get Many and Get Many Tags.
+- Workload Get Many, twice, and Session Get on the batch it listed.
+- Circuit Build, with the native Bell circuit of the README, and Import OpenQASM 3 on its output.
+
+Details worth keeping:
+
+- Get Defaults answered `{}` for `ibm_kingston`, as llms-full.txt says it does in practice.
+- `ibm_kingston` lists `cz, id, rx, rz, rzz, sx, x, xslow` as its basis.
+- Get API Versions listed 2026-04-15 as the only live version. The six older ones are deprecated,
+  with sunsets from 2027-01-01 to 2027-03-15.
+- Get Metrics on the 2026-09-10 job, which used 2 QPU seconds, reported `usage.value` 0.028503 RU.
+- A Group By of `nope`, from an expression, was refused before the request with
+  `Group By must be one of backend, instance, plan, subscription_id, user_id.`
+
+### Set Cost Limit in RUs
 
 The writes and reads ran in this order, each one a node of one workflow:
 
@@ -155,6 +189,36 @@ These were refused by the node before any request, each with the message the doc
 The three job refusals used a job id and a backend that do not exist, so even a refusal that failed
 could not have created a job.
 
+### Both triggers
+
+- A Trigger on Completed and an Error Trigger on any failure, both filtered on the tag
+  `n8n-070-live`, were published and polled every minute.
+- The first poll of each recorded what it saw and fired nothing.
+- The Trigger fired once, for the job below, at 08:20:43, 24 seconds after the job finished. Its
+  item carried the job `id`, the status `Completed`, the tag and a null `reason`. The Error
+  Trigger, on the same tag, did not fire.
+- n8n kept each cursor in its `poller_state` table, and the cursor of the Trigger held the one job
+  id it had fired.
+- A third Trigger, with Trigger On set to `nope` from an expression, could not be activated. n8n
+  reported `Trigger On must be one of any, canceled, completed, failed, failedOrCanceled.` and
+  retried on its backoff schedule until the workflow was unpublished.
+
+### One real job
+
+- The instance limit was raised to 21 RU with Set Cost Limit on version 3, because the instance was
+  over its limit of 10 RU (see below).
+- Circuit Build made the native Bell circuit, 12 gates, and Submit to Sampler sent it to `ibm_fez`,
+  the least busy device, with 128 shots, Max Cost 60 and the tag `n8n-070-live`. No warning came
+  back.
+- Job `dcj3qo63bgfs73dohnh0` was created at 08:16:32, started running at 08:20:14 and finished at
+  08:20:19.
+- Get Results read 66 `00`, 56 `11`, 4 `01` and 2 `10`: 122 of 128 shots, 95.3 per cent, on the two
+  correlated outcomes.
+- Get Metrics reported `usage.value` 0.035582 RU, `usage.status` `complete`, and 3 seconds in
+  `qpu_charge_time_seconds`.
+- A version 2 write of 600 seconds then put the limit back at 10 RU. Get Usage read 10 RU again,
+  with 19.565554 RU consumed, 0.035582 more than before the job.
+
 ### What the round found
 
 1. **IBM keeps both fields in step.** A write in RUs read back the seconds field as 60 per RU, and a
@@ -166,9 +230,12 @@ could not have created a job.
 3. **The account is over its own instance limit.** The instance had consumed 19.53 RU, 1209
    seconds, in its usage period from 2026-09-02 to 2027-09-02, above its limit of 10 RU. The plan
    allocation is 180 RU. The IBM cost guide says queued jobs do not start while an instance is over
-   its limit. That was not measured with a job.
+   its limit. The job above ran only after the limit was raised for it, so that was not measured.
 4. **The limit is back where it was.** The round ended on 600 seconds, which IBM now shows as 10 RU
    rather than 10.0002.
+5. **0.7.0 works end to end on n8n 3.6.8.** Every read operation, both triggers, a real job and the
+   new refusals all behaved as documented: Group By, Trigger On, Log Level, Update Tags, Shots per
+   job, Instance CRN and a Cost Limit of 0.
 
 ## 2026-12-18: n8n 3.6.8, seventeen read operations and the trigger, no jobs
 
@@ -620,7 +687,7 @@ Jobs of the 2026-09-10 rounds carry a tag that names their round:
 
 Three jobs of that day fall outside this pattern. `n8n-xslow`, at 18:55:39, was sent during
 round 2. Two probe jobs carry no tag: one at 18:52:39, in round 1, and one at 19:25:06, in
-round 7. Earlier campaigns tagged fewer jobs.
+round 7. Earlier campaigns tagged fewer jobs. The job of 2026-12-19 carries `n8n-070-live`.
 
 | date | time | job | backend | program | shots | circuits | status | code | QPU s | tags |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -907,3 +974,4 @@ round 7. Earlier campaigns tagged fewer jobs.
 | 2026-09-10 | 20:21:36 | `dahh2k39k43c73aeppfg` | ibm_kingston | sampler | 32 | 1 | Completed |  | 2 | n8n-r8c2-restart |
 | 2026-09-10 | 20:23:02 | `dahh39hhvn6c73cs0s40` | ibm_kingston | sampler | 32 | 1 | Completed |  | 2 | n8n-smoke235 |
 | 2026-09-10 | 20:27:13 | `dahh58fi3e6s738nrgsg` | ibm_kingston | sampler | 32 | 1 | Completed |  | 2 | n8n-smoke235-trigger |
+| 2026-12-19 | 08:16:32 | `dcj3qo63bgfs73dohnh0` | ibm_fez | sampler | 128 | 1 | Completed |  | 3 | n8n-070-live |

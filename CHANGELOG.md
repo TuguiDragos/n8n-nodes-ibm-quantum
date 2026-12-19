@@ -106,10 +106,15 @@ current IBM and n8n documentation, claim by claim.
   listing, its four node types and the credential registered, the connection test passed, and all
   seventeen read operations and the trigger worked. Node version 3 loaded in the same n8n as a
   custom extension. No job was submitted.
-- Live on 2026-12-19, also recorded in TESTING.md: Set Cost Limit on version 3 wrote 20 and 12.5 RU
-  and read both back, Clear Limit left the instance with no limit of its own, and a version 2 write
-  of 600 seconds put the original limit back. The four new refusals ran live as well, each before
-  any request.
+- Live on 2026-12-19, also recorded in TESTING.md, on the build of 0.7.0:
+  - every read operation on version 3, both Circuit operations and both triggers worked;
+  - Set Cost Limit on version 3 wrote 20 and 12.5 RU and read both back, Clear Limit left the
+    instance with no limit of its own, and a version 2 write of 600 seconds put the original limit
+    back;
+  - one Bell job on `ibm_fez` read 122 of 128 shots on `00` and `11` for 0.0356 RU, and the
+    trigger fired for it once, 24 seconds after it finished;
+  - the new refusals ran live, each before any request: Group By, Trigger On, Log Level, Update
+    Tags, Shots per job, Instance CRN and a Cost Limit of 0.
 
 ## 0.6.1 (2026-10-07)
 
