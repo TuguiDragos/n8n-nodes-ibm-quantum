@@ -199,8 +199,9 @@ and answers the default configuration when IBM holds none.
 `setCostLimit` parameters:
 
 - `instanceCrn` (string, default `''`): the instance to change, where empty means the instance in
-  the credential. Text must start with `crn:v1:`. A value that is neither text nor a number (null, a
-  boolean, an array, an object) counts as empty, so the write then targets the credential instance.
+  the credential. Text must start with `crn:v1:`. Any value that is not text (null, undefined, a
+  number, a boolean, an array, an object) fails before the request with
+  `Instance CRN must be text that starts with crn:v1:, or empty for the instance of the credential.`
 - `clearLimit` (boolean, default false): when on, the node sends null and ignores the limit field.
 - `instanceLimitRu` (version 3; number, default 10): resource units, sent as `instance_limit_ru`. It
   takes any number above 0, decimals allowed. The UI minimum is 0, but the node refuses 0 with
@@ -438,7 +439,7 @@ Shared by all three:
 | `circuitFormat` | options: `qasm3`, `qpy` | `qasm3` | Which field below carries the circuit. An empty value, as in a workflow saved before this field existed, means `qasm3`. Any other value fails before the request with `Circuit Format must be one of qasm3, qpy.` |
 | `qasm3` | string or array of strings, required when the format is `qasm3` | `''` | The OpenQASM 3 circuit, usually an expression such as `={{ $('Build').item.json.qasm3 }}`. It needs an OpenQASM 3 version header line, checked as in `import`, or the node refuses it locally, before any quota is spent. An array submits every circuit in one job; see below. |
 | `qpyCircuit` | string or array of strings, required when the format is `qpy` | `''` | The circuit as QPY that is **zlib compressed and then base64 encoded**. See below. |
-| `logLevel` | options: `''`, `critical`, `error`, `warning`, `info`, `debug` | `''` | Sent as `log_level`; raises the verbosity IBM records, readable later with Get Logs. Omitted when empty. Not checked against the list: any other value that is not empty is sent as written. |
+| `logLevel` | options: `''`, `critical`, `error`, `warning`, `info`, `debug` | `''` | Sent as `log_level`; raises the verbosity IBM records, readable later with Get Logs. Omitted when empty or null. Any other value must be one in the list, or the item fails with `Log Level must be one of critical, debug, error, info, warning.` |
 | `submitSessionId` | string | `''` | Session or batch ID from Session Create; runs the job inside that reservation. Sent as the top-level `session_id`, at most 36 characters. |
 | `submitCalibrationId` | string | `''` | Names the calibration the job should run with. Sent as the top-level `calibration_id`, beside `session_id` and never inside `params`, at most 100 characters; empty omits it. |
 | `maxCost` | number | 0 | Maximum runtime seconds before IBM cancels the job, sent as `cost`. IBM allows at most 10800 (3 hours), and the node clamps to that. Zero omits the field. |
@@ -500,7 +501,10 @@ text, and any other value that is not text counts as empty.
 - An array is read one tag per entry, commas and all. An entry that is blank, or that is neither
   text nor a number, fails the item with
   `Tag <n> in the list is blank or is not text. Leave Tags empty to remove every tag from the job.`
-- A number is one tag, while an empty value or an expression that resolves to nothing means no tags.
+- A number is one tag, and an empty value means no tags. On Submit, an expression that resolves to
+  nothing also means no tags. On Update Tags it fails with
+  `Tags did not resolve to a value. Leave Tags empty to remove every tag from the job.`, since the
+  PUT would otherwise clear every tag.
 - A null, a boolean or an object fails with
   `Tags must be text or a list. Leave it empty to remove every tag from the job.`
 - At most 8 tags (`Tags has <n> entries; IBM accepts at most 8.`), each at most 86 characters long,
@@ -573,11 +577,12 @@ The keys of those collections:
 
 `submitSampler` only: `shots` (number, default 1024). A fraction is floored, and a value below 1 or
 unreadable falls back to 1024, the clamp convention the shots and limit fields follow. Above
-10000000 the item fails before any request with
-`Shots is <n>; IBM accepts at most 10000000 per circuit.` The spec declares only the int32 bound.
-Despite the wording of that message, the IBM cap is per job: 10 million executions, counting
-circuits times shots (the IBM job limits guide, under the legacy Sampler). The node checks the shots
-alone, so a job of several circuits can pass it and still exceed the cap.
+The IBM cap is per job: 10 million executions, counting circuits times shots (the IBM job limits
+guide, under the legacy Sampler). The node checks shots times the number of circuits before any
+request, and fails with `Shots is <n>; IBM accepts at most 10000000 executions per job.` for one
+circuit, or with `Shots is <n> on each of <c> circuits, <e> executions; IBM accepts at most
+10000000 per job.` for several. Parameter sets multiply the count again, which only IBM checks. The
+spec declares only the int32 bound.
 
 `submitEstimator` only:
 
@@ -1413,7 +1418,7 @@ before the request. They treat null, undefined and empty or blank text as empty,
 default. Any other value is trimmed and must then match one the dropdown offers, in the same case,
 or the item fails with a message listing the accepted values:
 
-- `rankBy`, `groupBy`, `circuitFormat`, and `sessionMode` or `mode`.
+- `rankBy`, `groupBy`, `circuitFormat`, `logLevel`, and `sessionMode` or `mode`.
 - `statusFilter` and `errorFilter`, the two Trigger On fields, where a refused value fails the poll.
 - The noise learner `twirlingStrategy`, where an empty value omits the key.
 - The `plan` filter of Get Many Instances, matched without regard to case. Only null, undefined and
@@ -1426,7 +1431,6 @@ bounded-number check, so a null is refused too, and the palette `gate` fails wit
 
 The other choice fields are not checked, and reach IBM exactly as written:
 
-- `logLevel`: any value that is not empty is sent as `log_level`, a value outside the list included.
 - The job `program` filter, `workloadMode`, and the workload `sort` and `status` filters.
 - `zneExtrapolator`, and the choices inside `twirlingOptions`, `dynamicalDecouplingOptions`,
   `executionOptions` and `resilienceOptions`.

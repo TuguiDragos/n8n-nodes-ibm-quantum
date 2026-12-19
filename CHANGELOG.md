@@ -56,6 +56,19 @@ current IBM and n8n documentation, claim by claim.
   development through the Docker image, and `npm view n8n-workflow@stable version` in place of
   `npm view n8n`, which shows only the 2.x line now that n8n 3 is not on npm.
 
+### Fixed
+
+- **Set Cost Limit** refuses an Instance CRN that is not text. An expression that resolved to null,
+  a list or an object used to count as empty, so the limit was written to the instance of the
+  credential instead.
+- **Update Tags** refuses tags that resolved to nothing. The PUT replaces the whole list, so an
+  expression that resolved to undefined used to clear every tag on the job. An empty value still
+  clears them on purpose.
+- **Log Level** refuses a value its dropdown does not offer, before any request. Any value used to
+  reach IBM as written.
+- **Shots** counts the IBM limit per job, as IBM does: shots times the number of circuits may not
+  pass 10 million. The message used to say the limit was per circuit.
+
 ### Removed
 
 - The website, `website/`, its workflow and its Dependabot entry: its subdomain is retired.
@@ -79,7 +92,7 @@ current IBM and n8n documentation, claim by claim.
 ### Testing
 
 - `npm run lint`, `npx --no -- n8n-node lint`, `npm run format:check`, `npm run build` and
-  `npm run test:coverage` pass: 1181 tests in 25 files, 100 for statements, branches, functions and
+  `npm run test:coverage` pass: 1192 tests in 25 files, 100 for statements, branches, functions and
   lines, on Node 24 and 26, and in a node:22 container with npm 11 at the path GitHub Actions uses.
 - Live on n8n 3.6.8, recorded in TESTING.md: the published 0.6.1 installed from the verified
   listing, its four node types and the credential registered, the connection test passed, and all

@@ -337,6 +337,7 @@ export function requireOption(
 // Must match the dropdowns in descriptions.ts. A test checks it.
 export const GROUP_BY_VALUES = ['backend', 'instance', 'plan', 'subscription_id', 'user_id'];
 export const TWIRLING_STRATEGIES = ['active', 'active-accum', 'active-circuit', 'all'];
+export const LOG_LEVELS = ['critical', 'debug', 'error', 'info', 'warning'];
 
 export function handleCircuitBuild(this: IExecuteFunctions, itemIndex: number): IDataObject {
 	const node = this.getNode();
@@ -1748,8 +1749,14 @@ function readSubmitEnvelope(
 		MAX_JOB_COST_SECONDS,
 	);
 	if (maxCost > 0) body.cost = maxCost;
-	const logLevel = this.getNodeParameter('logLevel', itemIndex, '') as string;
-	if (logLevel) body.log_level = logLevel;
+	const logLevel = optionalOption(
+		this.getNodeParameter('logLevel', itemIndex, ''),
+		'Log Level',
+		LOG_LEVELS,
+		this.getNode(),
+		itemIndex,
+	);
+	if (logLevel !== undefined) body.log_level = logLevel;
 
 	return { backend, circuits: payloads, sessionId, body, format, sources: circuits };
 }
@@ -1814,10 +1821,13 @@ async function submitJob(
 		);
 	} else {
 		const shots = clampCount(this.getNodeParameter('shots', itemIndex, 1024), 1024);
-		if (shots > MAX_SHOTS) {
+		const executions = shots * circuits.length;
+		if (executions > MAX_SHOTS) {
 			throw new NodeOperationError(
 				this.getNode(),
-				`Shots is ${shots}; IBM accepts at most ${MAX_SHOTS} per circuit.`,
+				circuits.length === 1
+					? `Shots is ${shots}; IBM accepts at most ${MAX_SHOTS} executions per job.`
+					: `Shots is ${shots} on each of ${circuits.length} circuits, ${executions} executions; IBM accepts at most ${MAX_SHOTS} per job.`,
 				{ itemIndex },
 			);
 		}
@@ -1970,7 +1980,8 @@ export const MAX_CALIBRATION_ID_LENGTH = 100;
 // The spec bounds shots only by int32, but the service refuses far earlier: measured on ibm_fez,
 // 2147483647 and 3000000000 were both accepted at submission and then failed the job with "The
 // number of circuit shots N exceeds the system limit 10000000". Refused here instead, so the
-// failure arrives with the request rather than one poll later.
+// failure arrives with the request rather than one poll later. IBM counts the limit per job,
+// circuits times shots, and parameter sets multiply it again, which only IBM checks.
 export const MAX_SHOTS = 10000000;
 
 // String.length counts UTF-16 code units, so one emoji counts as two. JSON Schema maxLength and
@@ -2452,11 +2463,16 @@ export async function handleJob(
 		return { jobId, logs };
 	}
 	if (operation === 'updateTags') {
-		const tags = requireJobTags(
-			this.getNodeParameter('jobTags', itemIndex, ''),
-			this.getNode(),
-			itemIndex,
-		);
+		const input = this.getNodeParameter('jobTags', itemIndex, '');
+		// The PUT replaces the whole list, so an expression that resolved to nothing must not clear it.
+		if (input === undefined) {
+			throw new NodeOperationError(
+				this.getNode(),
+				'Tags did not resolve to a value. Leave Tags empty to remove every tag from the job.',
+				{ itemIndex },
+			);
+		}
+		const tags = requireJobTags(input, this.getNode(), itemIndex);
 		// PUT replaces the full tag list and returns 204, so an empty input clears all tags.
 		await ibmQuantumApiRequest.call(this, ctx, 'PUT', `/jobs/${pathSegment(jobId)}/tags`, { tags });
 		return { jobId, tags };
@@ -2918,8 +2934,16 @@ async function setCostLimit(
 ): Promise<IDataObject> {
 	const node = this.getNode();
 	const override = this.getNodeParameter('instanceCrn', itemIndex, '');
+	// Read as empty, a value that is not text would move the write to the instance of the credential.
+	if (typeof override !== 'string') {
+		throw new NodeOperationError(
+			node,
+			'Instance CRN must be text that starts with crn:v1:, or empty for the instance of the credential.',
+			{ itemIndex },
+		);
+	}
 	const crn =
-		asTrimmedString(override) === ''
+		override.trim() === ''
 			? requireCrn(ctx.instanceCrn, node, itemIndex)
 			: requireCrn(override, node, itemIndex);
 

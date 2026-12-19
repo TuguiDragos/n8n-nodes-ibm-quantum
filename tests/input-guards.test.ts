@@ -19,7 +19,14 @@ import {
 	optionalOption,
 	requireOption,
 } from '../nodes/IbmQuantum/operations';
-import { fakeNode, jobPost, makeExecuteContext, TEST_CTX, type HttpCall } from './fakeContext';
+import {
+	fakeNode,
+	jobPost,
+	makeExecuteContext,
+	TEST_CRN,
+	TEST_CTX,
+	type HttpCall,
+} from './fakeContext';
 
 describe('optionalOption and requireOption', () => {
 	const node = fakeNode();
@@ -1024,7 +1031,7 @@ describe('optional submit fields are coerced, not cast', () => {
 			http: () => ({ id: 'j1' }),
 		});
 		await expect(handleJob.call(ctx, TEST_CTX, 'submitSampler', 0)).rejects.toThrow(
-			`Shots is ${MAX_SHOTS + 1}; IBM accepts at most ${MAX_SHOTS} per circuit.`,
+			`Shots is ${MAX_SHOTS + 1}; IBM accepts at most ${MAX_SHOTS} executions per job.`,
 		);
 		expect(requests).toHaveLength(0);
 	});
@@ -1438,5 +1445,98 @@ describe('a switch filled by an expression is read as the switch it spells', () 
 			execution: { init_qubits: false },
 			resilience: { measure_mitigation: false, zne_mitigation: true },
 		});
+	});
+});
+
+// Each of these read an unexpected value as if the field were empty, and acted on that.
+describe('an expression that resolved to the wrong kind of value is refused', () => {
+	const CRN_CTX = { ...TEST_CTX, instanceCrn: TEST_CRN };
+
+	for (const value of [null, undefined, true, 5, ['crn:v1:a'], { crn: 'crn:v1:a' }]) {
+		it(`refuses an Instance CRN of ${JSON.stringify(value) ?? 'undefined'} before any request`, async () => {
+			const { ctx, requests } = makeExecuteContext({
+				params: { instanceCrn: value, instanceLimitRu: 5 },
+				http: () => ({}),
+				typeVersion: 3,
+			});
+			await expect(handleAccount.call(ctx, CRN_CTX, 'setCostLimit', 0)).rejects.toThrow(
+				'Instance CRN must be text that starts with crn:v1:, or empty for the instance of the credential.',
+			);
+			expect(requests).toHaveLength(0);
+		});
+	}
+
+	it('still writes to the instance of the credential when Instance CRN is blank', async () => {
+		const { ctx, requests } = makeExecuteContext({
+			params: { instanceCrn: '  ', instanceLimitRu: 5 },
+			http: () => ({}),
+			typeVersion: 3,
+		});
+		await handleAccount.call(ctx, CRN_CTX, 'setCostLimit', 0);
+		expect((requests[0] as HttpCall).url).toContain(encodeURIComponent(TEST_CRN));
+	});
+
+	it('refuses Update Tags when the tags resolved to nothing, instead of clearing them', async () => {
+		const { ctx, requests } = makeExecuteContext({
+			params: { jobId: 'j1', jobTags: undefined },
+			http: () => ({}),
+		});
+		await expect(handleJob.call(ctx, TEST_CTX, 'updateTags', 0)).rejects.toThrow(
+			'Tags did not resolve to a value. Leave Tags empty to remove every tag from the job.',
+		);
+		expect(requests).toHaveLength(0);
+	});
+
+	const submitWithLogLevel = (logLevel: unknown) =>
+		makeExecuteContext({
+			params: {
+				backend: 'ibm_kingston',
+				circuitFormat: 'qasm3',
+				qasm3: 'OPENQASM 3.0;\nqubit[1] q;',
+				logLevel,
+			},
+			http: () => ({ id: 'j1' }),
+		});
+
+	it('refuses a Log Level the dropdown does not offer', async () => {
+		const { ctx, requests } = submitWithLogLevel('verbose');
+		await expect(handleJob.call(ctx, TEST_CTX, 'submitSampler', 0)).rejects.toThrow(
+			'Log Level must be one of critical, debug, error, info, warning.',
+		);
+		expect(requests).toHaveLength(0);
+	});
+
+	it('leaves log_level out for an empty or null Log Level', async () => {
+		for (const value of ['', null]) {
+			const { ctx, requests } = submitWithLogLevel(value);
+			await handleJob.call(ctx, TEST_CTX, 'submitSampler', 0);
+			expect(
+				(jobPost(requests as HttpCall[]).body as Record<string, unknown>).log_level,
+			).toBeUndefined();
+		}
+	});
+
+	const submitTwo = (shots: number) =>
+		makeExecuteContext({
+			params: {
+				backend: 'ibm_kingston',
+				circuitFormat: 'qasm3',
+				qasm3: ['OPENQASM 3.0;\nqubit[1] q;', 'OPENQASM 3.0;\nqubit[1] q;'],
+				shots,
+			},
+			http: () => ({ id: 'j1' }),
+		});
+
+	it('counts the shot limit per job, across every circuit', async () => {
+		const over = submitTwo(MAX_SHOTS / 2 + 1);
+		await expect(handleJob.call(over.ctx, TEST_CTX, 'submitSampler', 0)).rejects.toThrow(
+			`Shots is ${MAX_SHOTS / 2 + 1} on each of 2 circuits, ${MAX_SHOTS + 2} executions; IBM accepts at most ${MAX_SHOTS} per job.`,
+		);
+		expect(over.requests).toHaveLength(0);
+
+		const at = submitTwo(MAX_SHOTS / 2);
+		await handleJob.call(at.ctx, TEST_CTX, 'submitSampler', 0);
+		const body = jobPost(at.requests as HttpCall[]).body as { params: { pubs: unknown[][] } };
+		expect(body.params.pubs).toHaveLength(2);
 	});
 });

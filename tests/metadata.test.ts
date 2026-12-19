@@ -19,6 +19,7 @@ import { nodeProperties } from '../nodes/IbmQuantum/descriptions';
 import {
 	ADDITIONAL_OPTION_KEYS,
 	GROUP_BY_VALUES,
+	LOG_LEVELS,
 	nonIsaInstructions,
 	RANK_METRICS,
 	TWIRLING_STRATEGIES,
@@ -766,6 +767,7 @@ describe('AI tool exposure', () => {
 		)?.options as Field[];
 		expect(valuesOf(nodeProperties as Field[], 'groupBy')).toEqual([...GROUP_BY_VALUES].sort());
 		expect(valuesOf(learner, 'twirlingStrategy')).toEqual([...TWIRLING_STRATEGIES].sort());
+		expect(valuesOf(nodeProperties as Field[], 'logLevel')).toEqual(['', ...LOG_LEVELS].sort());
 		expect(
 			valuesOf(new IbmQuantumTrigger().description.properties as Field[], 'statusFilter'),
 		).toEqual([...STATUS_FILTERS].sort());
