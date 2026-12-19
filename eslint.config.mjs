@@ -50,7 +50,7 @@ export default tseslint.config(
 		rules: { ...n8nNodesBase.configs.community.rules },
 	},
 	{
-		// The n8n reviewers asked for nodeVersion 1.0, but this rule wants 2.0.
+		// The n8n reviewers asked for nodeVersion 1.0, but this rule wants the node version, 3.0 now.
 		files: ['nodes/**/*.node.json'],
 		rules: { '@n8n/community-nodes/valid-codex-file': 'off' },
 	},

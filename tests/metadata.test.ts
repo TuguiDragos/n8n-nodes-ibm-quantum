@@ -264,7 +264,7 @@ describe('codex files', () => {
 
 	// codexVersion is the codex schema version and is always "1.0". nodeVersion is contested: n8n's
 	// codex docs say it "should have the same value as the version parameter in your main node
-	// file", which would be "2.0" here, but the n8n review rejected "2.0" twice and asked for "1.0",
+	// file", which would be "3.0" now. The n8n review rejected "2.0" twice and asked for "1.0",
 	// the value n8n's own Code node (version [1, 2]) and 399 of the 400 built-in codex files carry.
 	// The review gates verification, so "1.0" is pinned; do not reopen this against the docs alone.
 	it.each(NODES.map(([node, codex]) => [node.constructor.name, codex] as const))(

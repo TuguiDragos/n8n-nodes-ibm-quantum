@@ -100,12 +100,12 @@ It runs with `--max-warnings 0`, so a warning fails it. Thirteen rules in the n8
 `warn`, not `error`, among them `no-dead-files`, and the verdict of the scanner counts only errors.
 
 These are the rules the verification scanner applies, at the severities it applies them, except
-`valid-codex-file`. That rule is off here for the codex files, because the n8n reviewers asked for
-`nodeVersion` "1.0" and the rule wants "2.0". It is a warning for the scanner, which counts only
-errors. Its source
-leg reads `package.json`, `nodes` and `credentials`. Its tarball leg adds `index.js` and the compiled
-`dist`, and that `dist` is the only thing either leg reads that this lint does not. No test and no
-script is in either scope. A clean lint on its own is still not a clean scan: see
+`valid-codex-file`. That rule is off here for the codex files: it wants `nodeVersion` to match the
+version of the node, "3.0" for the action node now, while the n8n reviewers accept only "1.0". It
+is a warning for the scanner, which counts only errors. Its source leg reads `package.json`,
+`nodes` and `credentials`. Its tarball leg adds `index.js` and the compiled `dist`, and that `dist`
+is the only thing either leg reads that this lint does not. No test and no script is in either
+scope. A clean lint on its own is still not a clean scan: see
 [The scan](#the-scan).
 
 ### The n8n CLI lint
