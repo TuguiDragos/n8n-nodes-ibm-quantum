@@ -105,7 +105,11 @@ current IBM and n8n documentation, claim by claim.
 - Live on n8n 3.6.8, recorded in TESTING.md: the published 0.6.1 installed from the verified
   listing, its four node types and the credential registered, the connection test passed, and all
   seventeen read operations and the trigger worked. Node version 3 loaded in the same n8n as a
-  custom extension. No job was submitted, and Set Cost Limit has not run live on version 3.
+  custom extension. No job was submitted.
+- Live on 2026-12-19, also recorded in TESTING.md: Set Cost Limit on version 3 wrote 20 and 12.5 RU
+  and read both back, Clear Limit left the instance with no limit of its own, and a version 2 write
+  of 600 seconds put the original limit back. The four new refusals ran live as well, each before
+  any request.
 
 ## 0.6.1 (2026-10-07)
 

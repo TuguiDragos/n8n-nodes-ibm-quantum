@@ -695,8 +695,10 @@ says not to convert between the two. Workflows saved on versions 1 and 2 keep
 The seconds version ran against a live Open plan account on 2026-09-10. A write raised the limit
 from 600 to 2000 seconds and read back 2000, Clear Limit read back 600, the plan default, IBM
 refused a foreign CRN, and the node refused a malformed one. [TESTING.md](TESTING.md) records each
-step. Version 3 has not run live yet. Which IBM Cloud platform role the write requires has not been
-verified either. The IBM cost guide says only administrators and owners can edit an instance, so
+step. Version 3 ran live on 2026-12-19. Writes of 20 and 12.5 RU read back exactly, with the seconds
+field kept in step at 1200 and 750. Clear Limit then removed the limit of the instance altogether,
+so it read back null instead of the plan default. To return to the plan default, write it: 10 RU on
+the Open plan. Which IBM Cloud platform role the write requires has not been verified. The IBM cost guide says only administrators and owners can edit an instance, so
 with a key from another role, read the value back after the first write.
 
 **Account › Get Many Instances** lists the IBM Quantum instances the API key can see, optionally

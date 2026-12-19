@@ -1,10 +1,11 @@
 # Testing record
 
 This file lists every job this project has run on IBM Quantum hardware through the n8n node. It
-describes two test rounds in full:
+describes three test rounds in full:
 
 - 2026-09-10, the confirmation campaign for 0.6.0, in eight rounds;
-- 2026-12-18, a compatibility round on n8n 3.6.8, which submitted no job.
+- 2026-12-18, a compatibility round on n8n 3.6.8, which submitted no job;
+- 2026-12-19, Set Cost Limit in resource units and the new refusals of 0.7.0, with no job either.
 
 For the days before 2026-09-10, it points to CHANGELOG.md, which records what each release
 measured.
@@ -109,6 +110,65 @@ One row for each day with jobs. The notes under the table say what each group of
   QPU seconds. CHANGELOG.md summarises them under Verified on hardware.
 - 2026-09-10 is the confirmation campaign for 0.6.0, described in full below: 77 jobs and 879 QPU
   seconds, 14.7 minutes of hardware time, in eight rounds.
+
+## 2026-12-19: Set Cost Limit in resource units, live, no jobs
+
+This round tested what the round before could not: Set Cost Limit on node version 3, which works in
+resource units (RUs), and the four refusals added to 0.7.0 after it. Nothing was submitted, so it
+adds no job and no QPU second to the totals above.
+
+### Environment
+
+- The same n8n 3.6.8 container as on 2026-12-18, with the same credential and the same Open plan
+  instance.
+- The build of 0.7.0 at commit `0bf026a` was copied in as a custom extension, so its node type was
+  `CUSTOM.ibmQuantum`, on versions 1, 2 and 3.
+- Before the round, the instance limit read 600 seconds, which IBM showed as 10.0002 RU.
+
+### What ran
+
+The writes and reads ran in this order, each one a node of one workflow:
+
+| step | node version | sent | read back from `extensions` |
+| --- | --- | --- | --- |
+| Set Cost Limit, Cost Limit (RU) 20 | 3 | `instance_limit_ru: 20` | 20 RU, 1200 seconds |
+| Get Many Instances | 3 | | 20 RU, 1200 seconds |
+| Set Cost Limit, Cost Limit (RU) 12.5 | 3 | `instance_limit_ru: 12.5` | 12.5 RU, 750 seconds |
+| Get Many Instances | 3 | | 12.5 RU, 750 seconds |
+| Set Cost Limit, Clear Limit on | 3 | `instance_limit_ru: null` | null RU, null seconds |
+| Get Many Instances | 3 | | null RU, null seconds |
+| Set Cost Limit, Cost Limit (Seconds) 600 | 2 | `instance_limit_seconds: 600` | 10 RU, 600 seconds |
+| Get Many Instances | 3 | | 10 RU, 600 seconds |
+
+Get Usage ran twice. While the limit was cleared, its answer carried no `usage_limit_ru` and no
+`usage_limit_seconds` at all. After the last write it read `usage_limit_ru` 10 and
+`usage_limit_seconds` 600 again, as before the round.
+
+These were refused by the node before any request, each with the message the documentation gives:
+
+- Cost Limit (RU) 0;
+- an Instance CRN from `={{ null }}`, and one from `={{ 5 }}`;
+- Update Tags with tags from `={{ undefined }}`;
+- a Log Level of `verbose` on Submit to Sampler;
+- Submit to Sampler with 6000000 shots on each of 2 circuits, 12000000 executions.
+
+The three job refusals used a job id and a backend that do not exist, so even a refusal that failed
+could not have created a job.
+
+### What the round found
+
+1. **IBM keeps both fields in step.** A write in RUs read back the seconds field as 60 per RU, and a
+   write of 600 seconds read back 10 RU.
+2. **A clear in RUs removes the limit altogether.** `extensions` then read null for both fields,
+   and Get Usage left its limit fields out. The seconds clear of 2026-09-10 read back the plan
+   default of 600 instead. To return to the plan default on version 3, write it: 10 RU on the Open
+   plan.
+3. **The account is over its own instance limit.** The instance had consumed 19.53 RU, 1209
+   seconds, in its usage period from 2026-09-02 to 2027-09-02, above its limit of 10 RU. The plan
+   allocation is 180 RU. The IBM cost guide says queued jobs do not start while an instance is over
+   its limit. That was not measured with a job.
+4. **The limit is back where it was.** The round ended on 600 seconds, which IBM now shows as 10 RU
+   rather than 10.0002.
 
 ## 2026-12-18: n8n 3.6.8, seventeen read operations and the trigger, no jobs
 

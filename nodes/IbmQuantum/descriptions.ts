@@ -610,7 +610,7 @@ export const nodeProperties: INodeProperties[] = [
 		type: 'boolean',
 		default: false,
 		description:
-			'Whether to remove the limit instead of setting one. When on, the cost limit field is ignored and the limit is sent as null: instance_limit_ru from node version 3, instance_limit_seconds before it.',
+			'Whether to remove the limit instead of setting one. When on, the cost limit field is ignored and the limit is sent as null: instance_limit_ru from node version 3, which leaves the instance with no limit of its own, and instance_limit_seconds before it, which fell back to the plan default.',
 		displayOptions: { show: { resource: ['account'], operation: ['setCostLimit'] } },
 	},
 	{

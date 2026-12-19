@@ -238,11 +238,16 @@ replacement for the deprecated `PUT /instances/configuration`. That PUT hung for
 - The `timestamp` inside `parameters` is required, because IBM silently ignores a `parameters`
   object identical to the previous request. The node sets it to the current time on every write.
 - Read `extensions` to see what is in force, since `parameters` only echoes the last request.
-- After a clear, the plan default is in force. Measured on the Open plan on 2026-09-10, on the
-  seconds field of versions 1 and 2: a clear sent `instance_limit_seconds: null`, the same body
-  carried `response.parameters.instance_limit_seconds` null, and `extensions` reported 600, so
-  `instanceLimitSeconds` read 600. A null appears only when IBM reports no limit at all. What a
-  clear reads back on version 3 has not been measured.
+- After a clear on versions 1 and 2, the plan default is in force. Measured on the Open plan on
+  2026-09-10: a clear sent `instance_limit_seconds: null`, the same body carried
+  `response.parameters.instance_limit_seconds` null, and `extensions` reported 600, so
+  `instanceLimitSeconds` read 600. A null appears only when IBM reports no limit at all.
+- After a clear on version 3, the instance has no limit of its own. Measured on 2026-12-19: a clear
+  sent `instance_limit_ru: null`, `extensions` then reported null for both `instance_limit_ru` and
+  `instance_limit_seconds`, so `instanceLimitRu` read null, and Get Usage left out its
+  `usage_limit_*` fields. To return to the plan default, write it: 10 RU on the Open plan.
+- IBM keeps the two fields in step: a write of 20 RU read back 1200 seconds, one of 12.5 RU read
+  back 750, and a version 2 write of 600 seconds read back 10 RU.
 - Version 3 follows IBM, which moved usage to resource units (RUs) in November 2026. IBM marked
   `instance_limit_seconds` deprecated, refuses a request carrying both fields, and says not to
   convert RUs to time. An Open plan instance starts with the RU equivalent of 10 minutes, which is
@@ -253,8 +258,10 @@ replacement for the deprecated `PUT /instances/configuration`. That PUT hung for
   first write with `getManyInstances`.
 - The seconds path has run against a live Open plan account, on 2026-09-10. A write raised the limit
   from 600 to 2000 and read back 2000, `clearLimit` read back 600, IBM refused a foreign CRN, and
-  the node refused a malformed one; TESTING.md records each step. Set Cost Limit has not run live on
-  version 3.
+  the node refused a malformed one; TESTING.md records each step. The RU path ran live on 2026-12-19:
+  writes of 20 and 12.5 read back exactly, a clear read back null, and a version 2 write of 600
+  seconds put the limit back at 10 RU. The node refused a limit of 0, and an Instance CRN that was
+  not text, before any request.
 - When the limit is reached, IBM cancels the running jobs of the instance with status Cancelled and
   reason "Ran too long". A standalone queued job waits until the limit is raised, while the pending
   jobs of a session or batch are cancelled when it is terminated.
