@@ -287,10 +287,10 @@ export function parseSerializedPub(entry: unknown, preferredRegister?: string): 
 // sits under `data` rather than `results`, and each entry is a serialised LayerError, not a PUB.
 // Reading only `results` reported a real result as zero pubs, and flagged it as a body with
 // nothing in it to read.
-// That outline is not the learner's alone: IBM's spec gives every Executor and NoiseLearnerV3
-// result a `data` array and no `results` array, so one of those read by job id lands here as a
-// layer of nulls beside the untouched body in `raw`. Narrowing the test to the `__type__` envelope
-// a learner entry carries would answer `resultsAvailable: false` for a body IBM did send.
+// The IBM spec gives Executor and NoiseLearnerV3 results the same outline. An executor body is
+// recognised by the `results` map in each entry and gets its own reader below. A NoiseLearnerV3
+// entry reads here, with its values, in the flat encoding. Narrowing the test to the `__type__`
+// envelope would answer `resultsAvailable: false` for a body IBM did send.
 export function hasNoiseLearnerData(response: IDataObject): boolean {
 	if (Array.isArray(response.results) || !Array.isArray(response.data)) return false;
 	// Every entry has to look like a layer. Testing only the two top-level keys read an executor

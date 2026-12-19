@@ -1,7 +1,7 @@
 // Reads the output of @n8n/scan-community-package and fails when it is not a pass.
-// The scanner prints its verdict and then exits 0 whichever way it went, a failed provenance
-// check and a 404 for the package name included, so its exit code can gate nothing: without this
-// the scheduled scan stays green on a failed scan. Everything it printed goes through untouched,
+// Releases of the scanner before 1.2.0 exited 0 whichever way the scan went, a failed provenance
+// check and a 404 for the package name included. Later ones exit 2 or 1, but the pipe in front of
+// this script drops that, so the verdict it printed is the one signal that holds across releases. Everything it printed goes through untouched,
 // and only its own success line counts as a pass.
 //
 // Usage:

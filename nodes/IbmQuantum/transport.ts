@@ -169,9 +169,9 @@ export async function ibmQuantumApiRequest(
 	return authenticatedRequest.call(this, method, `${ctx.baseUrl}${endpoint}`, body, qs, asText);
 }
 
-// The credential's authenticate block adds Service-CRN and IBM-API-Version to every request it
-// signs, so both reach the Resource Controller as well, which defines neither. IBM Cloud APIs
-// ignore headers they do not know; whether this one does has not been observed live.
+// The authenticate block of the credential adds Service-CRN and IBM-API-Version to every request
+// it signs, so both reach the Resource Controller as well, which defines neither. Measured live:
+// it ignores them, as IBM Cloud APIs do with headers they do not know.
 export async function resourceControllerRequest(
 	this: IExecuteFunctions,
 	method: IHttpRequestMethods,

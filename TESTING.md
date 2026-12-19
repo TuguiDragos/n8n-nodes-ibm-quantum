@@ -1,50 +1,80 @@
 # Testing record
 
-Every job this project has run on IBM Quantum hardware through the n8n node, and every test round
-that produced it, in one place. Times are UTC, as IBM records them; the machine the tests ran from
-was on UTC+2. QPU seconds are IBM's own `usage.qpu_charge_time_seconds` per job, read from the job
-listing; a job that never ran on a device reports 0.
+This file lists every job this project has run on IBM Quantum hardware through the n8n node. It
+describes two test rounds in full:
+
+- 2026-09-10, the confirmation campaign for 0.6.0, in eight rounds;
+- 2026-12-18, a compatibility round on n8n 3.6.8, which submitted no job.
+
+For the days before 2026-09-10, it points to CHANGELOG.md, which records what each release
+measured.
+
+Times are UTC, as IBM records them, although the machine the tests ran from was on UTC+2. QPU
+seconds are the figure IBM reports for each job in `usage.qpu_charge_time_seconds`, read from the
+job listing. A job that never ran on a device reports 0.
 
 ## Scope and method
 
-The account behind this project has also run jobs from Qiskit and from other programs, and only
-the jobs that went through this node belong here. The list was read on 2026-09-10 at 20:31 UTC,
-after the last round, with **Job > Get Many**, **Return All** on and **Include Circuit Params**
-on, which returns every job with the parameters IBM stored for it. A job counts as run through the
-node when all three hold:
+This section says which jobs count as run through the node, and where the numbers come from.
 
-- its program is `sampler`, `estimator` or `noise-learner`, the three the node submits;
-- `support_qiskit` appears nowhere in its `params`: `qiskit-ibm-runtime` sets that flag on every
-  job it sends, in `params` for the primitives and in `params.options` for the noise learner, and
-  this node never does;
-- its `params` carry the request shape this node builds, `pubs` for the primitives and `circuits`
-  for the noise learner, or no parameters at all, which is what IBM stores for a job submitted with
-  **Private** on, since a private job hides its inputs.
+The account behind this project has also run jobs from Qiskit and from other programs. Only the
+jobs that went through this node belong here.
 
-Of the 327 jobs on the account, 283 pass the rule and 44 do not: 25 Sampler and 8 Estimator jobs
-carrying `support_qiskit`, 5 jobs of the `executor` program, which the node cannot submit, and 6
-noise learner jobs of 2026-07-20 written in that program's older request schema, `instructions`
-and `schema_version`, which the node has never sent. Of the 283, 269 carry OpenQASM 3 text, 7
-carry QPY, 2 carry a deliberately invalid circuit sent to measure the refusal, and 5 are private
-jobs with no parameters stored.
+The list was read on 2026-09-10 at 20:31 UTC, after the last round. It came from **Job > Get Many**
+with **Return All** on and **Include Circuit Params** on, which returns every job with the
+parameters IBM stored for it. A job counts as run through the node when all three of these hold:
 
-Every number below comes from that listing or from the n8n execution store, decoded from the
-database n8n writes, never from a console print. A documented-shape checker holding the 45 output
-shapes transcribed from `llms-full.txt` compared every output key by key; for a shape the node
-builds itself, any key beyond the documented ones counts as a violation.
+- Its program is `sampler`, `estimator` or `noise-learner`, the three the node submits.
+- `support_qiskit` appears nowhere in its `params`. `qiskit-ibm-runtime` sets that flag on every
+  job it sends: in `params` for the primitives, in `params.options` for the noise learner. This
+  node never adds it on its own, and Submit to Noise Learner forwards it only when a user puts it
+  in Additional Options.
+- Its `params` carry the request shape this node builds: `pubs` for the primitives, `circuits` for
+  the noise learner. A job with no parameters at all also counts. IBM stores none for a job
+  submitted with **Private** on, since a private job hides its inputs.
+
+Of the 327 jobs on the account, 283 pass the rule, and the 44 that do not are:
+
+- 25 Sampler and 8 Estimator jobs carrying `support_qiskit`;
+- 5 jobs of the `executor` program, which the node cannot submit;
+- 6 noise learner jobs of 2026-07-20, written in the older request schema of that program,
+  `instructions` and `schema_version`, which the node has never sent.
+
+The 283 break down by what IBM stored for them:
+
+| stored circuit | jobs |
+| --- | --- |
+| OpenQASM 3 text | 269 |
+| QPY | 7 |
+| a deliberately invalid circuit, sent to measure the refusal | 2 |
+| none: private jobs with no parameters stored | 5 |
+
+The 2026-09-10 record is the totals, the By day table, the job table and the eight rounds of that
+day. Every measured number in it comes from that listing or from the n8n execution store. The
+store was decoded from the database n8n writes, never from a console print.
+
+In those rounds, a documented-shape checker holding the 45 output shapes transcribed from
+`llms-full.txt` compared every output key by key. For a shape the node builds itself, any key
+beyond the documented ones counts as a violation.
 
 ## Totals
+
+All 283 jobs that went through the node, from the first to the last.
 
 | jobs through the node | completed | failed | cancelled | QPU seconds | first | last |
 | --- | --- | --- | --- | --- | --- | --- |
 | 283 | 187 | 68 | 28 | 1799 (30.0 minutes) | 2026-06-24 19:39 | 2026-09-10 20:27 |
 
-By program: 238 Sampler, 29 Estimator, 16 Noise Learner. By backend: 123 on `ibm_fez`, 81 on
-`ibm_marrakesh`, 79 on `ibm_kingston`, all three Heron r2 devices with 156 qubits. Failed and
-cancelled jobs are part of the record on purpose: most were sent to measure exactly how IBM refuses
-something, and the reason codes they returned are what the documentation quotes.
+- By program: 238 Sampler, 29 Estimator, 16 Noise Learner.
+- By backend: 123 on `ibm_fez`, 81 on `ibm_marrakesh`, 79 on `ibm_kingston`. All three are Heron
+  r2 devices with 156 qubits.
+
+Failed and cancelled jobs are part of the record on purpose. Most were sent to measure exactly how
+IBM refuses something, and the documentation quotes the reason codes they returned.
 
 ## By day
+
+One row for each day with jobs. The notes under the table say what each group of days was for.
 
 | date | jobs | completed | failed | cancelled | QPU s | backends |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -65,163 +95,222 @@ something, and the reason codes they returned are what the documentation quotes.
 | 2026-09-08 | 18 | 11 | 3 | 4 | 89 | ibm_marrakesh |
 | 2026-09-10 | 77 | 51 | 14 | 12 | 879 | ibm_fez, ibm_kingston, ibm_marrakesh |
 
-The days before 2026-09-07 are the hardware runs made while building 0.1.x through 0.5.0, and
-CHANGELOG.md records, release by release, what each of them measured; the releases were dated
-2026-07-07 (0.2.2), 2026-07-09 (0.2.3), 2026-08-02 (0.3.3), 2026-08-18 (0.4.1) and 2026-08-21
-(0.5.0). The tags of August name those runs in Romanian, `qa22h`, `qa22aug`, `faza2` and the like,
-and 2026-08-22 alone holds 80 jobs, 76 of them on `ibm_fez`, the day 0.5.0 was proved on hardware.
-The untagged jobs of June and July carry the node's request shape and no other client's markers.
-2026-09-07 and 2026-09-08 are the 0.6.0 live campaign and its hardening pass, 52 jobs and 325
-QPU seconds, summarised under Verified on hardware in CHANGELOG.md. 2026-09-10 is the
-confirmation campaign for 0.6.0 described in full below: 77 jobs and 879 QPU seconds, 14.7
-minutes of hardware time, in eight rounds.
+- The days before 2026-09-07 are the hardware runs made while building 0.1.x through 0.5.0, and
+  proving 0.5.0 afterwards. CHANGELOG.md records, release by release, what each of them measured.
+- The releases reached npm on 2026-07-07 (0.2.2), 2026-07-09 (0.2.3), 2026-08-02 (0.3.3),
+  2026-08-18 (0.4.1) and 2026-08-22 (0.5.0).
+- 2026-08-22 alone holds 80 jobs, 76 of them on `ibm_fez`. It is the day 0.5.0 was proved on
+  hardware, and npm published it that evening, at 21:10 UTC.
+- Many August tags pair a run code, such as `qa22h`, `qa22aug` or `faza2`, with a short test name,
+  often in Romanian, such as `sesiune-job1` or `fara-plafon`.
+- The untagged jobs of June and July carry the request shape of this node, and no marker of any
+  other client.
+- 2026-09-07 and 2026-09-08 are the 0.6.0 live campaign and its hardening pass: 52 jobs and 325
+  QPU seconds. CHANGELOG.md summarises them under Verified on hardware.
+- 2026-09-10 is the confirmation campaign for 0.6.0, described in full below: 77 jobs and 879 QPU
+  seconds, 14.7 minutes of hardware time, in eight rounds.
 
-## 2026-12-18: n8n 3.6.8, every read operation and the trigger, no jobs
+## 2026-12-18: n8n 3.6.8, seventeen read operations and the trigger, no jobs
 
-A compatibility round on the n8n 3 line rather than a hardware one: nothing was submitted, so it
-adds no job and no QPU second to the totals above, and it ran the published 0.6.1, node versions
-1 and 2, not the node version 3 that came after it.
+This was a compatibility round on the n8n 3 line. Nothing was submitted, so it adds no job and no
+QPU second to the totals above. It ran the published 0.6.1, with node versions 1 and 2; node
+version 3 came after it.
 
 ### Environment
 
-- n8n 3.6.8 from the official Docker image `n8nio/n8n:3.6.8`, which runs Node 26.15.1 and npm
-  11.21.3, in a Colima virtual machine on the maintainer's Mac, published on 127.0.0.1 only, with
-  telemetry off and the community package settings at their n8n 3 defaults, so unverified
-  packages were off.
+- n8n 3.6.8, from the official Docker image `n8nio/n8n:3.6.8`, which runs Node 26.15.1 and npm
+  11.21.3.
+- The container ran in a Colima virtual machine on the Mac of the maintainer, published on
+  127.0.0.1 only.
+- Telemetry was off, and the community package settings stayed at their n8n 3 defaults, so
+  unverified packages were off.
 - n8n installed the package itself, at boot, through `N8N_COMMUNITY_PACKAGES_MANAGED_BY_ENV` and
-  `N8N_COMMUNITY_PACKAGES`: it looked the package up in the verified listing, took 0.6.1 and its
+  `N8N_COMMUNITY_PACKAGES`. It looked the package up in the verified listing, took 0.6.1 and its
   checksum, the `dist.integrity` npm reports, and installed it.
-- The IBM credential was created in the editor, where its connection test passed. Workflows were
-  imported with `n8n import:workflow` and run with `n8n execute`.
+- The IBM credential was created in the editor, where its connection test passed.
+- Workflows were imported with `n8n import:workflow` and run with `n8n execute`.
 
 ### What ran
 
-- Registration: n8n listed four node types, `ibmQuantum` on versions 1 and 2, `ibmQuantumTrigger`,
-  the hidden `ibmQuantumErrorTrigger` and `ibmQuantumTool`, the AI tool variant n8n derives from
-  `usableAsTool`, and the `ibmQuantumApi` credential.
-- Circuit Build of the Bell circuit and Circuit Import: both succeeded, with the OpenQASM 3 the
-  node writes on n8n 2.
-- Seventeen read operations, each on its own branch with Continue On Fail on: Backend Get Many,
-  Get Least Busy, and Get Status, Get Configuration, Get Properties and Get Defaults on
-  `ibm_kingston`; Account Get Usage, Get Instance, Get Configuration, Get Account Configuration,
-  Get Many Instances, Get API Versions, Get Analytics Filters and Get Usage Analytics; Job Get Many
-  and List Tags; Workload Get Many. All seventeen succeeded, with no error item.
-- What the responses carried: the instance saw `ibm_fez` and `ibm_kingston`, `ibm_marrakesh` having
-  been retired three days before; Get Least Busy chose `ibm_fez`, 3 queued against 5, with the
-  processor revision sent as the text "2"; no device carried `is_simulator` any more.
-  `ibm_kingston` listed `cz, id, rx, rz, rzz, sx, x, xslow` as its basis, and `measure_2`,
-  `measure_reset`, `measure_reset_2` and `reset_2` among its supported instructions. Get Usage
-  carried `usage_consumed_ru`, `usage_limit_ru` and `usage_allocation_ru` beside the `_seconds`
-  fields, jobs and workloads carried `usage.value` in resource units, workloads no longer carried
-  `usage_seconds`, and the Resource Controller's `extensions` held `instance_limit_ru` beside
-  `instance_limit_seconds`. `2026-04-15` was the one live API version, the six older ones
-  deprecated.
-- The IBM Quantum Trigger, published with `n8n publish:workflow`: n8n 3's scheduler activated it
-  and polled it every minute without an error, each poll ending with "Poll returned no new data".
-  n8n 3 keeps a trigger's cursor in its `poller_state` table rather than in the workflow's static
-  data; the cursor held 5 job ids, the Jobs to Scan it was given, with no consecutive errors. No job
-  was submitted, so it was not seen firing.
+n8n listed four node types and the credential: `ibmQuantum` on versions 1 and 2,
+`ibmQuantumTrigger`, the hidden `ibmQuantumErrorTrigger`, `ibmQuantumTool` and the `ibmQuantumApi`
+credential. `ibmQuantumTool` is the AI tool variant n8n derives from `usableAsTool`.
+
+Circuit > Build of the Bell circuit and Circuit > Import OpenQASM 3 both succeeded, returning the
+same OpenQASM 3 the node writes on n8n 2.
+
+Seventeen read operations ran, each on its own branch with Continue On Fail on, and all seventeen
+succeeded with no error item. The node has 24 read operations; the table shows the seventeen this
+round ran and the seven it did not.
+
+| resource | run | not run |
+| --- | --- | --- |
+| Backend | Get Many, Get Least Busy, and on `ibm_kingston` Get Status, Get Configuration, Get Properties and Get Defaults | none |
+| Account | Get Usage, Get Instance, Get Configuration, Get Account Configuration, Get Many Instances, Get API Versions, Get Usage Analytics Filters and Get Usage Analytics | Get Usage Analytics Grouped and Get Usage Analytics Grouped by Date |
+| Job | Get Many and Get Many Tags | Get Results, Get Status, Get Metrics and Get Logs |
+| Session | none | Get |
+| Workload | Get Many | none |
+
+The responses carried the following:
+
+- The instance saw `ibm_fez` and `ibm_kingston`; `ibm_marrakesh` had been retired three days
+  before.
+- Get Least Busy chose `ibm_fez`, 3 queued against 5, and the processor revision came as the text
+  "2".
+- No device carried `is_simulator` any more.
+- `ibm_kingston` listed `cz, id, rx, rz, rzz, sx, x, xslow` as its basis, with `measure_2`,
+  `measure_reset`, `measure_reset_2` and `reset_2` among its supported instructions.
+- Get Usage carried `usage_consumed_ru`, `usage_limit_ru` and `usage_allocation_ru` beside the
+  `_seconds` fields.
+- Jobs and workloads carried `usage.value`, in resource units, and workloads no longer carried
+  `usage_seconds`.
+- In the Resource Controller answer, `extensions` held `instance_limit_ru` beside
+  `instance_limit_seconds`.
+- `2026-04-15` was the one live API version, and the six older ones were deprecated.
+
+The IBM Quantum Trigger was published with `n8n publish:workflow`. The n8n 3 scheduler activated
+it and polled it every minute without an error, each poll ending with "Poll returned no new data".
+
+n8n 3 keeps the cursor of a trigger in its `poller_state` table, where n8n 2 kept it in the static
+data of the workflow. The cursor held 5 job ids, the Jobs to Scan it was given, with no
+consecutive errors. No job was submitted, so the trigger was not seen firing.
 
 ### What the round found
 
 - Installed through `N8N_COMMUNITY_PACKAGES` with no checksum, n8n 3.6.8 fetches the checksum from
-  api.n8n.io at every start. On one restart that request timed out after 6 seconds and, with
-  unverified packages off, n8n refused to start although the package was already installed. With
-  the version and the checksum named in the variable it started. README.md says so.
-- `n8n execute` cannot start a workflow whose first node is a polling trigger ("Missing node to
-  start execution"); publishing the workflow is the way to run one.
+  api.n8n.io at every start. On one restart that request timed out after 6 seconds. With
+  unverified packages off, n8n then refused to start, although the package was already installed.
+  With the version and the checksum named in the variable, it started; README.md says so.
+- `n8n execute` cannot start a workflow whose first node is a polling trigger, and stops with
+  "Missing node to start execution". Publishing the workflow is the way to run one.
 - Node version 3, which followed this round, was loaded the same evening as a custom extension in
-  the same n8n 3.6.8, mounted into `/home/node/.n8n/custom`, and n8n listed all four node types on
-  versions 1, 2 and 3.
+  the same n8n 3.6.8, mounted into `/home/node/.n8n/custom`. n8n listed all four node types:
+  `ibmQuantum` and `ibmQuantumTool` on versions 1, 2 and 3, and both triggers on version 1.
 
 ## 2026-09-10: the confirmation campaign for 0.6.0
 
+Eight rounds ran on one evening, from 18:44 to 20:30 UTC, and submitted 77 jobs. The sections
+below take them in order, then list what the day found.
+
 ### Environment
 
-- n8n 2.38.6, installed fresh that day, with the package installed from a tarball packed off
-  commit `7d92f70` and verified file by file against the tarball; `n8n-workflow` 2.38.1, the
-  version n8n 2.38.6 ships. Round 7 ran the working tree with the three warnings added that day,
+- n8n 2.38.6, installed fresh that day, with `n8n-workflow` 2.38.1, the version n8n 2.38.6 ships.
+- The package came from a tarball packed off commit `7d92f70`, and was verified file by file
+  against the tarball. Round 7 ran the working tree with the three warnings added that day,
   reinstalled the same way.
-- Every workflow was created through n8n's public API and executed with `n8n execute`, so each
-  run is a real n8n execution with a stored result; outputs were read back from n8n's execution
-  store and decoded with n8n's own `flatted`, item by item, `pairedItem` included.
+- Every workflow was created through the n8n public API and executed with `n8n execute`, so each
+  run is a real n8n execution with a stored result.
+- Outputs were read back from the n8n execution store and decoded with the `flatted` that n8n
+  itself uses, item by item, `pairedItem` included.
 - Circuits were transpiled with Qiskit 2.2.3 against the coupling map and basis of the chosen
-  device, and the ideal outcome of every algorithm was computed from the statevector before the
-  job was sent, so a measured distribution is judged against a number, not a guess.
-- The device was chosen with **Backend > Get Least Busy** at the start: `ibm_kingston` with a
-  queue of 0. Its results turned out far noisier than `ibm_marrakesh` the same day, which was
-  checked with the same circuit on both, so algorithms ran on `ibm_marrakesh` and the deep-shot
-  runs on `ibm_kingston`.
-- The instance cost limit was 600 seconds at the start; round 5 raised it to 2000 through
-  **Account > Set Cost Limit**, read it back, and the seven rounds ended at 1179 of those 2000;
-  round 8 ended at 1209, and on 2026-09-11 the limit was set back to 600 through the same
-  operation and read back as 600.
-- Round 8 added an OpenAI credential, `gpt-4.1-mini` behind n8n's AI Agent node, for the agent
-  cases, and a second n8n, 2.35.7 on Node 22.23.2, the oldest line the README names, installed
-  on its own port from the same tarball with the same IBM credential.
+  device.
+- The ideal outcome of every algorithm was computed from the statevector before the job was sent,
+  so each measured distribution is judged against a computed number.
+- The device was chosen with **Backend > Get Least Busy** at the start: `ibm_kingston`, with a
+  queue of 0. Its results turned out far noisier than those of `ibm_marrakesh` the same day,
+  checked with the same circuit on both. So the algorithms ran on `ibm_marrakesh`, and the
+  deep-shot runs on `ibm_kingston`.
+- The instance cost limit was 600 seconds at the start. Round 5 raised it to 2000 through
+  **Account > Set Cost Limit** and read it back. The seven rounds ended at 1179 of those 2000, and
+  round 8 at 1209. On 2026-09-11 the limit was set back to 600 through the same operation, and
+  read back as 600.
+- Round 8 added an OpenAI credential for the agent cases: `gpt-4.1-mini`, behind the n8n AI Agent
+  node.
+- Round 8 also added a second n8n, 2.35.7 on Node 22.23.2, the oldest line the README names. It
+  was installed on its own port, from the same tarball, with the same IBM credential.
 
 ### Round 1, 18:44 to 18:53 UTC: every read operation, the hardening probes, the edge cases
 
-- 37 read operations, one workflow each, every output checked against its documented shape:
-  37 of 37 match, 0 violations. The 11 Get Results reads covered every result encoding the node
-  reads, on real jobs from the account: plain Sampler (100 pubs, every `sum(counts) == shots`),
-  plain Estimator, Noise Learner in both envelopes, the serialised Qiskit encoding (12 pubs), the
-  Executor and flat learner array encodings, the empty body (`resultsAvailable: false`), the body
-  IBM writes with a bare `Infinity` (`resultsUnreadable`), and a failed and a cancelled job, both
-  in the terminal shape with `reasonCode`.
-- 15 live probes, one per hardening finding of 0.6.0, each asserting the fixed behaviour against
-  the live API: 15 of 15 pass. Among them, an unreadable tag list is refused and the real job's
-  tags survive; a 200,000 blank line circuit submits in 3.6 seconds; a bad Register Name keeps the
-  downloaded result; Get Logs returns a string; Workload Return All returns 283 workloads with 283
-  distinct ids.
-- 20 edge cases at the input bounds: 20 of 20 behave as specified. Shots 10,000,001 refused
-  locally, 10,000,000 accepted and cancelled by IBM under a 1 second cost cap; 87 character tag,
-  nine tags, 101 character calibration id, 40 character session id, unknown Additional Options key,
-  non-object options, invalid observables, resilience level 9, empty circuit, headerless circuit,
-  path traversal in a backend name and in a job id, unknown job, malformed workload cursor, cost
-  limit 0, unknown Session Mode, unknown Circuit Format, each refused with the documented message.
+37 read workflows covered every read operation, and every output was checked against its
+documented shape: 37 of 37 match, 0 violations. The 11 of them that were Get Results reads covered
+every result encoding the node reads, on real jobs from the account:
+
+- plain Sampler (100 pubs, every `sum(counts) == shots`);
+- plain Estimator;
+- Noise Learner, in both envelopes;
+- the serialised Qiskit encoding (12 pubs);
+- the Executor and flat learner array encodings;
+- the empty body (`resultsAvailable: false`);
+- the body IBM writes with a bare `Infinity` (`resultsUnreadable`);
+- a failed and a cancelled job, both in the terminal shape with `reasonCode`.
+
+15 live probes ran, one per hardening finding of 0.6.0, each asserting the fixed behaviour against
+the live API: 15 of 15 pass. Among them:
+
+- an unreadable tag list is refused, and the tags of the real job survive;
+- a 200,000 blank line circuit submits in 3.6 seconds;
+- a bad Register Name keeps the downloaded result;
+- Get Logs returns a string;
+- Workload Return All returns 283 workloads with 283 distinct ids.
+
+20 edge cases tested the input bounds, and 20 of 20 behave as specified:
+
+- Shots of 10,000,001 are refused locally, while 10,000,000 are accepted, then cancelled by IBM
+  under a 1 second cost cap.
+- Each of these is refused with the documented message:
+  - an 87 character tag, nine tags, a 101 character calibration id, a 40 character session id;
+  - an unknown Additional Options key, non-object options, invalid observables, resilience level 9;
+  - an empty circuit, a headerless circuit;
+  - path traversal in a backend name and in a job id, an unknown job, a malformed workload cursor;
+  - cost limit 0, an unknown Session Mode, an unknown Circuit Format.
 
 ### Round 2, 18:54 to 18:57 UTC: real submissions, writes, the session lifecycle
 
-25 steps, every output matching its documented shape. Nine jobs on `ibm_kingston`: a Bell state
-at 4096 shots, GHZ on 5 qubits, a 7 qubit circuit of 4 layers, an Estimator at resilience 2 with
-three observables, a Noise Learner, a Sampler carrying all four option collections at once, a job
-with three circuits, and a parametrised `rx(theta)` bound through **Parameters**. Eight completed
-with `sum(counts) == shots` on every pub; the ninth was submitted into a batch session that the
-same round then closed while the job was still queued, and it failed with code 1217, "Session has
-been closed", which is what the documentation says Close does. Get Status, Get Metrics and Get
-Logs read the fresh jobs; Update Tags set two tags, read them back through Get Status, and
-restored the original; a throwaway job was cancelled, read back as Cancelled, deleted, and then
-answered "Job not found". Session Create, Get, Set Accepting and Close ran in order, and a
-Dedicated session on the Open plan was refused by IBM with "You are not authorized to run a
-session when using the open plan", as documented.
+The round took 25 steps, every output matching its documented shape, and ran nine jobs on
+`ibm_kingston`:
+
+- a Bell state at 4096 shots;
+- GHZ on 5 qubits;
+- a 7 qubit circuit of 4 layers;
+- an Estimator at resilience 2 with three observables;
+- a Noise Learner;
+- a Sampler carrying all four option collections at once;
+- a job with three circuits;
+- a parametrised `rx(theta)`, bound through **Parameters**;
+- a job in a batch session.
+
+Eight completed, with `sum(counts) == shots` on every pub. The ninth went into a batch session
+that the same round then closed while the job was still queued. It failed with code 1217,
+"Session has been closed", which is what the documentation says Close does.
+
+The other steps read, changed and deleted jobs, and took a session through its lifecycle:
+
+- Get Status, Get Metrics and Get Logs read the fresh jobs.
+- Update Tags set two tags, read them back through Get Status, and restored the original.
+- A throwaway job was cancelled, read back as Cancelled, deleted, and then answered
+  "Job not found".
+- Session Create, Get, Set Accepting and Close ran in order.
+- IBM refused a Dedicated session on the Open plan with "You are not authorized to run a session
+  when using the open plan", as documented.
+
+Neither the throwaway job nor the 4096 shot Bell job, which round 8 deleted, is in the job table.
 
 ### Round 3, 18:57 to 19:01 UTC, triggers read at 19:03: workflows, items, triggers
 
 - A nine node pipeline: Get Least Busy, Split Out over the three candidates, Get Status per
   candidate (three items, `pairedItem` 0, 1, 2), Filter, Set, Limit, Submit, Get Results. Every
-  node succeeded and the Bell state came back with 512 of 512 shots.
-- Continue on Fail with four items, two of them unknown job ids: all four items came back,
-  the two bad ones carrying `error`, `pairedItem` aligned 0 to 3.
-- The same Bell circuit on `ibm_marrakesh`: 00 and 11 in 97.3 per cent of 2048 shots, against
-  71 per cent on `ibm_kingston` an hour earlier, which settles that the difference is the device.
-- An untranspiled circuit (`h`, `cx`) was warned about at submit time, naming the device's basis,
-  and failed at IBM with code 1517 as the warning said it would.
-- A heavy job read at once with Max Wait 1 returned the documented `timedOut` shape,
+  node succeeded, and the Bell state came back with 512 of 512 shots.
+- Continue on Fail with four items, two of them unknown job ids: all four came back, the two bad
+  ones carrying `error`, with `pairedItem` aligned 0 to 3.
+- The same Bell circuit on `ibm_marrakesh`: 00 and 11 in 97.3 per cent of 2048 shots, against 71
+  per cent on `ibm_kingston` earlier that day. That settles that the difference is the device.
+- An untranspiled circuit (`h`, `cx`) was warned about at submit time, naming the basis of the
+  device. It failed at IBM with code 1517, as the warning said it would.
+- A heavy job read at once with Max Wait 1 returned the documented `timedOut` shape:
   `{ jobId, status: "running", timedOut: true, job }`.
-- Three items each carrying its own circuit and tag, submitted through expressions: three jobs,
-  `pairedItem` 0, 1, 2, all three completed.
-- Both polling triggers activated with a one minute poll: the job trigger caught 8 jobs that
-  completed after activation across three polls, 8 distinct, 0 duplicates; the error trigger
-  caught the two failures of the round, codes 1603 and 1517. Every emitted item matched the
+- Three items, each carrying its own circuit and tag, were submitted through expressions. They
+  made three jobs, `pairedItem` 0, 1, 2, and all three completed.
+- Both polling triggers were activated with a one minute poll, and every emitted item matched the
   documented trigger shape.
+  - The job trigger caught 8 jobs that completed after activation, across three polls: 8
+    distinct, 0 duplicates.
+  - The error trigger caught the two failures since its activation: the 1603 of the `xslow` job,
+    sent at 18:55:39 during round 2, and the 1517 of this round.
 
-### Round 4, submitted 19:04 UTC, read 19:09 to 19:10
+### Round 4, submitted 19:04 UTC, read 19:09 to 19:10: algorithms, deep shots, sweeps, mitigation
 
-Algorithms, deep shots, sweeps, a workflow that compares mitigation.
-
-On `ibm_marrakesh` unless stated, 4096 shots unless stated, each against the ideal computed from
-the statevector.
+Jobs ran on `ibm_marrakesh` and at 4096 shots unless stated, and each result is judged against
+the ideal computed from the statevector.
 
 | test | result |
 | --- | --- |
@@ -235,9 +324,9 @@ the statevector.
 | Mitigation comparison: three Estimator nodes at resilience 0, 1 and 2 into Merge and Code | resilience 0 within 0.045 of theory, resilience 1 within 0.011, resilience 2 failed with code 1519 (below) |
 | A trigger with **Tag** set to one tag, activated before the submissions | emitted exactly the one job carrying that tag |
 
-Two jobs failed with code 1517 before reaching the device: Grover and a QFT round trip, both
-carrying `rzz(-pi/2)` written by Qiskit when transpiling against a bare `basis_gates` list. That
-became the second finding below.
+Two jobs failed with code 1517 after queueing, each charged 2 QPU seconds: Grover and a QFT round
+trip. Both carried `rzz(-pi/2)`, which Qiskit writes when transpiling against a bare `basis_gates`
+list. That became the second finding below.
 
 ### Round 5, 19:09 to 19:16 UTC: the heavy round
 
@@ -260,15 +349,20 @@ became the second finding below.
 
 ### Round 6, 19:17 to 19:23 UTC: the retries
 
-Grover transpiled without `rzz`, so that Qiskit writes the interaction with `cz` and `rz`: on 3
-qubits the marked state `101` came back in 79.0 per cent of 8192 shots against 12.5 for a uniform
-answer, on 4 qubits `1101` in 39.0 per cent against 6.25, on a circuit of depth 283 with 113 `cz`.
-The Noise Learner transpiled without fractional gates completed with two learned layers over five
-qubits, 51 generators each.
+Grover was retried, transpiled without `rzz`, so that Qiskit writes the interaction with `cz` and
+`rz`:
+
+- on 3 qubits, the marked state `101` came back in 79.0 per cent of 8192 shots, against 12.5 for a
+  uniform answer;
+- on 4 qubits, `1101` came back in 39.0 per cent, against 6.25, on a circuit of depth 283 with 113
+  `cz`.
+
+The Noise Learner, transpiled without fractional gates, completed with two learned layers over
+five qubits, 51 generators each.
 
 ### Round 7, 19:24 to 19:31 UTC: the fixes, live, on the reinstalled build
 
-The three warnings added that day, run against the node reinstalled from the working tree:
+The three warnings added that day ran against the node reinstalled from the working tree:
 
 - a bare `xslow` on `ibm_kingston`: warned, naming `gate 'xslow' is not defined`;
 - the Grover circuit with `rzz(-pi/2)`: warned, naming the angles `-pi/2, -pi/4`;
@@ -279,121 +373,194 @@ The three warnings added that day, run against the node reinstalled from the wor
 - three circuits with no fractional gate, under Gate Twirling, resilience 2 and the Noise Learner:
   no warning, so the check has no false positive.
 
-Then the 15 hardening probes again, 15 of 15, and the 37 read operations again, 37 of 37 matching
-their documented shapes.
+Then the 15 hardening probes ran again, 15 of 15, and so did the 37 read workflows, 37 of 37
+matching their documented shapes.
 
 ### Round 8, 19:58 to 20:30 UTC: the extended matrix, an AI agent, restarts, an older n8n
 
-Run after the seven rounds above, on the same instance, once the fixes were in. 15 jobs, 30 QPU
-seconds, every one tagged `n8n-r8`, `n8n-r8c`, `n8n-r8c2` or `n8n-smoke235`.
+Round 8 ran after the seven rounds above, on the same instance, once the fixes were in. Its 15
+jobs used 30 QPU seconds, and every one is tagged with a name starting with `n8n-r8`, `n8n-r8c`,
+`n8n-r8c2` or `n8n-smoke235`.
 
-- **The extended matrix, 48 steps, 19:58 to 20:00.** Get Least Busy ranked by queue length and by
-  each of the three wait estimates, which the Open plan answers with `null`, so all four fell back
-  to the queue and named `ibm_fez`; a minimum of 200 qubits and a Nighthawk family filter each
-  returned no candidate rather than an error. Workload Get Many paged forward twice and back once,
-  and the page reached through Previous Cursor was the first page again; the status, created
-  after, search and sort filters each returned what they asked for. Analytics with a backend
-  filter, with a date range, grouped by backend, instance, plan and user, and by date; Get Many
-  Instances with a plan filter and with Return All; Get Account Configuration with a plan filter;
-  List Tags with a search that matches nothing. A calibration id on Backend > Get Configuration
-  was refused by IBM with the plan message, as on 2026-09-07. Set Cost Limit with Clear Limit
-  read back 600, the plan default, not null, which corrected the documentation; the limit was
-  restored to 2000; a foreign CRN was refused by IBM and a malformed one locally. A session asking
-  for `maxTtl` 28800 was created with 600, the Open plan's cap; Get and Close on a session id that
-  does not exist both answered "Session not found". A QPY circuit went through Submit Estimator
-  and Submit Noise Learner with no local warning and both failed at IBM, 1501 and 1519, because
-  the submit checks read OpenQASM text and a QPY circuit is opaque to them, which the
-  documentation now says. A Private job hid its `params` on Get Status, returned its counts on
-  the first Get Results, 256 of 256 shots, and `resultsAvailable: false` on the second. A 50,000
-  shot job was cancelled while IBM reported it Running and read back Cancelled; the 4096 shot
-  Bell job of round 2 was deleted and then answered "Job not found", which is why the account
-  lists one job fewer than it did at 19:31.
-- **Version 1 nodes, 20:00.** Nine workflows saved the way 0.5.0 stores them, `typeVersion: 1`
-  with the old parameter name `mode` on Session Create: Get Least Busy, Get Usage, a batch session
-  created through `mode` and closed, a 128 shot Sampler and its results, Circuit Build, Job Get
-  Many, every one succeeded, and `mode: nonsense` was refused with the Session Mode message, so
-  the guard applies to version 1 too. A workflow holding a version 1 node and a version 2 node in
-  one graph ran both.
-- **An AI agent driving the Tool node, 20:04 to 20:05.** Five workflows with n8n's AI Agent node
-  over `gpt-4.1-mini` and the IBM Quantum Tool node on its `ai_tool` connection, judged from the
-  tool outputs stored on that connection, not from the agent's prose: a fixed Get Least Busy tool,
-  called once, answered `ibm_fez`; a Get Status tool whose Job ID is a `$fromAI` expression was
-  called once with the id extracted from the question and answered Completed; two tools in one
-  question, Get Usage and Get Least Busy, were both called once, 1189 QPU seconds and `ibm_fez`; a
-  chain the agent drove itself, Get Least Busy, then Submit Sampler on the backend it chose, then
-  Get Results, ran a 64 shot Bell state on `ibm_fez` and reported 00 in 34 and 11 in 27 shots; and
-  a Get Status tool given a job id that does not exist passed "Job not found" to the agent, which
-  reported it and invented nothing.
-- **Three executions at once, 20:06.** Job Get Many with Return All, Backend Get Properties and
-  Get Usage in three n8n processes started in the same second: 318 jobs, 156 qubits and the usage
-  figure, each in its own execution, nothing crossed over.
-- **Jobs to Scan smaller than the burst, 20:06 to 20:10.** A trigger with Jobs to Scan 2 and a
-  one minute poll, seeded, then five 32 shot jobs submitted within ten seconds; all five finished
-  inside one poll interval, and the poll fired the two newest. The window is the parameter, which
-  the documentation now says.
-- **An n8n restart with an active trigger, 20:19 to 20:29.** A trigger with Jobs to Scan 50 was
-  activated and seeded 31 job ids into its static data; n8n was stopped; with n8n down, a job was
-  submitted through `n8n execute` and ran to completion; n8n was started again with debug logging
-  on. Its first poll, the activation poll at 20:27:41, fired one execution holding exactly the
-  three jobs that had completed since the seed, that one and the two the 2.35.7 instance had sent
-  in the meantime; the two cron polls that followed fired nothing; the stored set grew from 31 to
-  34 and none of the seeded ids fired. A first attempt at 20:09 to 20:13 was inconclusive, not
-  failed: its window closed 23 seconds after the job finished, before n8n's cron, which polls at a
-  random second of each minute, had run again.
-- **n8n 2.35.7 on Node 22.23.2, 20:21 to 20:30.** All four node types registered, the error
-  trigger hidden; Get Least Busy, Get Usage, a Submit to Get Results chain with 32 of 32 shots, Get
-  Status, the local shots guard, a version 1 Get Least Busy, a version 1 session created through
-  `mode` and closed, Continue on Fail turning "Job not found" into an item with `pairedItem`; and a
-  trigger activated with a one minute poll, seeded with 31 ids, which fired a new job exactly once
+#### The extended matrix, 48 steps, 19:58 to 20:00
+
+- Get Least Busy ranked by queue length and by each of the three wait estimates. The Open plan
+  answers those estimates with `null`, so all four fell back to the queue and named `ibm_fez`.
+- A minimum of 200 qubits and a Nighthawk family filter each returned no candidate, and no error.
+- Workload Get Many paged forward twice and back once, and the page reached through Previous
+  Cursor was the first page again. The status, created after, search and sort filters each
+  returned what they asked for.
+- Get Usage Analytics ran with a backend filter and with a date range. Get Usage Analytics Grouped
+  ran by backend, instance, plan and user, and Get Usage Analytics Grouped by Date ran as well.
+- Get Many Instances ran with a plan filter and with Return All. Get Account Configuration ran with
+  a plan filter, and Get Many Tags with a search that matches nothing.
+- A calibration id on Backend > Get Configuration was refused by IBM with the plan message, as on
+  2026-09-07.
+- Set Cost Limit with Clear Limit read back 600, the plan default, and the documentation, which
+  said null, was corrected. The limit was then restored to 2000, IBM refused a foreign CRN, and
+  the node refused a malformed one locally.
+- A session asking for `maxTtl` 28800 was created with 600, the cap of the Open plan. Get and
+  Close on a session id that does not exist both answered "Session not found".
+- A QPY circuit went through Submit to Estimator and Submit to Noise Learner with no local
+  warning. Both failed at IBM, with 1501 and 1519. The submit checks read OpenQASM text, so a QPY
+  circuit is opaque to them, as the documentation now says.
+- A Private job hid its `params` on Get Status, returned its counts on the first Get Results, 256
+  of 256 shots, and `resultsAvailable: false` on the second.
+- A 50,000 shot job was cancelled while IBM reported it Running, and read back Cancelled.
+- The 4096 shot Bell job of round 2 was deleted, and then answered "Job not found". That is why
+  the account lists one job fewer than it did at 19:31.
+
+#### Version 1 nodes, 20:00
+
+Nine workflows were saved the way 0.5.0 stores them: `typeVersion: 1`, with the old parameter
+name `mode` on Session Create.
+
+- Every one of these succeeded: Get Least Busy, Get Usage, a batch session created through `mode`
+  and closed, a 128 shot Sampler and its results, Circuit Build and Job Get Many.
+- `mode: nonsense` was refused with the Session Mode message, so the guard applies to version 1
+  too.
+- A workflow holding a version 1 node and a version 2 node in one graph ran both.
+
+#### An AI agent driving the Tool node, 20:04 to 20:05
+
+Five workflows put the n8n AI Agent node over `gpt-4.1-mini`, with the IBM Quantum Tool node on
+its `ai_tool` connection. Each was judged from the tool outputs stored on that connection, never
+from what the agent wrote.
+
+1. A fixed Get Least Busy tool was called once and answered `ibm_fez`.
+2. A Get Status tool whose Job ID is a `$fromAI` expression was called once, with the id extracted
+   from the question, and answered Completed.
+3. Two tools in one question, Get Usage and Get Least Busy, were both called once and answered
+   1189 QPU seconds and `ibm_fez`.
+4. The agent drove a chain itself: Get Least Busy, then Submit to Sampler on the backend it chose,
+   then Get Results. It ran a 64 shot Bell state on `ibm_fez` and reported 00 in 34 shots and 11
+   in 27.
+5. A Get Status tool given a job id that does not exist passed "Job not found" to the agent,
+   which reported it and invented nothing.
+
+#### Three executions at once, 20:06
+
+Job Get Many with Return All, Backend Get Properties and Get Usage ran in three n8n processes
+started in the same second. They returned 318 jobs, 156 qubits and the usage figure, each in its
+own execution, and nothing crossed over.
+
+#### Jobs to Scan smaller than the burst, 20:06 to 20:10
+
+A trigger with Jobs to Scan 2 and a one minute poll was seeded, then five 32 shot jobs were
+submitted within ten seconds. All five finished inside one poll interval, and the poll fired the
+two newest. Jobs to Scan is the window, as the documentation now says.
+
+#### An n8n restart with an active trigger, 20:19 to 20:29
+
+1. A trigger with Jobs to Scan 50 was activated and seeded 31 job ids into its static data.
+2. n8n was stopped, and with n8n down, a job was submitted through `n8n execute` and ran to
+   completion.
+3. n8n was started again, with debug logging on.
+4. Its first poll, the activation poll at 20:27:41, fired one execution. It held exactly the three
+   jobs that had completed since the seed: that one, and the two the 2.35.7 instance had sent in
+   the meantime.
+5. The two cron polls that followed fired nothing. The stored set grew from 31 to 34, and none of
+   the seeded ids fired.
+
+A first attempt, at 20:09 to 20:13, was inconclusive. It did not fail: its window closed 23
+seconds after the job finished, before the n8n cron had run again. That cron polls at a random
+second of each minute.
+
+#### n8n 2.35.7 on Node 22.23.2, 20:21 to 20:30
+
+- All four node types registered, with the error trigger hidden.
+- Get Least Busy, Get Usage, Get Status and the local shots guard ran as on 2.38.6, and so did a
+  Submit to Get Results chain, with 32 of 32 shots.
+- A version 1 Get Least Busy ran, and a version 1 session was created through `mode` and closed.
+- Continue on Fail turned "Job not found" into an item with `pairedItem`.
+- A trigger, activated with a one minute poll and seeded with 31 ids, fired a new job exactly once
   and nothing else.
 
 ### What the day found
 
-1. **`xslow`.** On 2026-09-08 the three Heron devices listed `cz, id, rx, rz, rzz, sx, x`; on
-   2026-09-10 all three list `xslow` as well. A bare `xslow $0;` was accepted, queued and failed
-   with code 1603, "gate 'xslow' is not defined", with no warning: the gate is in the basis, and
-   the definition check was written for `rzz` by name. The check now covers every basis gate
+The first three findings were gaps in the warnings, closed the same day; the other six changed the
+documentation or confirmed it.
+
+1. **`xslow`.** On 2026-09-08 the three Heron devices listed `cz, id, rx, rz, rzz, sx, x`, and on
+   2026-09-10 all three listed `xslow` too. A bare `xslow $0;` was accepted, queued and failed
+   with code 1603, `gate 'xslow' is not defined`, with no warning. The gate is in the basis, and
+   the definition check was written for `rzz` by name. It now covers every basis gate
    `stdgates.inc` does not define.
-2. **`rzz` outside `[0, pi/2]`.** Qiskit transpiling against a bare `basis_gates` list writes
-   `rzz` with any angle; IBM's fractional `rzz` runs `[0, pi/2]` only and fails the job after
-   queueing with code 1517. Grover and QFT both failed that way with no warning. A warning now
-   reads every numeric `rzz` angle at submit time.
+2. **`rzz` outside `[0, pi/2]`.** Qiskit, transpiling against a bare `basis_gates` list, writes
+   `rzz` with any angle. The fractional `rzz` on IBM devices runs `[0, pi/2]` only, and IBM fails
+   a job with any other angle after queueing, with code 1517. Grover and QFT both failed that way,
+   with no warning. A warning now reads every numeric `rzz` angle at submit time.
 3. **A fractional gate where twirling is on.** IBM refuses `rx` or `rzz` wherever gate twirling
-   runs, code 1519, and twirling runs through Resilience Level 2, PEC and always through the Noise
-   Learner, not only through the toggle. Two jobs failed that way with no warning. A warning now
-   names the gates and what turned twirling on.
+   runs, with code 1519. Twirling runs through the toggle, through Resilience Level 2 and PEC, and
+   always through the Noise Learner. Two jobs failed that way with no warning. A warning now names
+   the gates and what turned twirling on.
 4. **Observables and layout**, code 1501: observables written for the logical circuit do not match
    a transpiled one that spans more physical qubits. Documented, with `apply_layout` as the fix.
-5. **Code 1217** for a job still queued when Close runs, and the correct batch order that avoids
-   it. Documented.
-6. **`ibm_kingston` on that day** returned 71 per cent on a Bell state where `ibm_marrakesh`
-   returned 97 with the same circuit and the same code path, and 85 per cent on a single `x`. The
-   node reports what the device returns; Get Least Busy ranks by queue, as documented, and the
-   least busy device can be the worst one.
-7. **Clear Limit reads back the plan default.** After Clear Limit, `instanceLimitSeconds` is 600
-   on the Open plan, not null; the documentation said null and now says what IBM returns.
+5. **Code 1217** for a job still queued when Close runs, documented with the correct batch order
+   that avoids it.
+6. **`ibm_kingston` on that day** returned 71 per cent on a Bell state, where `ibm_marrakesh`
+   returned 97 with the same circuit and the same code path. It returned 85 per cent on a single
+   `x`. The node reports what the device returns. Get Least Busy ranks by queue, as documented,
+   and the least busy device can be the worst one.
+7. **Clear Limit reads back the plan default.** After Clear Limit, `instanceLimitSeconds` is 600 on
+   the Open plan. The documentation said null; it now says what IBM returns.
 8. **QPY is opaque to the submit checks.** The ISA, identity, `rzz` angle and twirling checks read
-   OpenQASM text. A QPY circuit with `rx` under the Noise Learner failed with 1519, and a QPY
-   Estimator whose 2 qubit observables met a 156 qubit layout failed with 1501, both with no
-   warning. Documented as a property of the format, with the OpenQASM path as the way to be warned.
-9. **Jobs to Scan is a window.** Five jobs finishing inside one poll interval with the parameter
-   at 2 fired the two newest. Documented, with the default of 50 as the reason it rarely shows.
+   OpenQASM text. A QPY circuit with `rx` under the Noise Learner failed with 1519. A QPY
+   Estimator whose 2 qubit observables met a 156 qubit layout failed with 1501, and neither got a
+   warning. This is documented as a property of the format, with the OpenQASM path as the way to
+   be warned.
+9. **Jobs to Scan is a window.** With the parameter at 2, five jobs finishing inside one poll
+   interval fired the two newest. Documented, with the default of 50 as the reason it rarely
+   shows.
 
-Everything the node was promised to do it did: no output diverged from its documented shape in 99
-shape checks, every local bound refused before the request, Job Get Many with Return All walking
-two pages for 313 jobs with every id distinct, every warning it already had predicted the failure
-IBM then returned, and the three warnings it lacked were added and verified live the same day.
-Round 8 found no defect: the trigger's state survived an n8n restart, an AI agent drove the Tool
-node end to end, workflows saved by 0.5.0 ran unchanged, and the same tarball behaved the same on
-n8n 2.35.7 with Node 22 as on 2.38.6.
+The node did everything it was promised to do:
+
+- no output diverged from its documented shape, in 99 shape checks;
+- every local bound refused before the request;
+- Job Get Many with Return All walked two pages for 313 jobs, with every id distinct;
+- every warning it already had predicted the failure IBM then returned;
+- the three warnings it lacked were added and verified live the same day.
+
+Round 8 found no defect: the trigger state survived an n8n restart, and an AI agent drove the
+Tool node end to end. Workflows saved by 0.5.0 ran unchanged, and the same tarball behaved the
+same on n8n 2.35.7 with Node 22 as on 2.38.6.
 
 ## Every job through the node
 
-Columns: created (UTC), job id, backend, program, shots per circuit for the Sampler, precision for
-the Estimator, randomisations x shots for the Noise Learner, number of circuits, final status,
-reason code when IBM gave one, QPU seconds, tags. Jobs submitted by the 2026-09-10 rounds carry an
-`n8n-r1` to `n8n-r6`, `n8n-verify`, `n8n-r8`, `n8n-r8c`, `n8n-r8c2` or `n8n-smoke235` tag naming the
-round; earlier campaigns tagged fewer jobs.
+One row for each job, oldest first.
+
+| column | holds |
+| --- | --- |
+| date, time | when the job was created, in UTC |
+| job | the job id |
+| backend, program | the device, and the program that ran |
+| shots | shots per circuit for the Sampler, randomisations x shots for the Noise Learner, the precision for the Estimator where it was recorded |
+| circuits | the number of circuits |
+| status | the final status |
+| code | the reason code, when IBM gave one |
+| QPU s | QPU seconds |
+| tags | the tags of the job |
+
+Some cells hold less than the column promises:
+
+- The precision was recorded for one Estimator job only: `precision 0.02`, on 2026-09-07 at
+  13:42:18. The other 28 Estimator rows hold the word "precision" alone, because the value was not
+  recorded for them.
+- The five private jobs store no parameters, so their shots cell is empty and their circuits cell
+  reads 0. Three Noise Learner rows record no randomisations x shots either.
+
+Jobs of the 2026-09-10 rounds carry a tag that names their round:
+
+| round | tags |
+| --- | --- |
+| 1 | `n8n-bound` or `n8n-clamp` |
+| 2 to 6 | a name starting with `n8n-r2` to `n8n-r6` |
+| 7 | `n8n-verify` |
+| 8 | a name starting with `n8n-r8`, `n8n-r8c`, `n8n-r8c2` or `n8n-smoke235` |
+
+Three jobs of that day fall outside this pattern. `n8n-xslow`, at 18:55:39, was sent during
+round 2. Two probe jobs carry no tag: one at 18:52:39, in round 1, and one at 19:25:06, in
+round 7. Earlier campaigns tagged fewer jobs.
 
 | date | time | job | backend | program | shots | circuits | status | code | QPU s | tags |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |

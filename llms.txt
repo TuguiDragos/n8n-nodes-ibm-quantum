@@ -1,38 +1,51 @@
 # n8n-nodes-ibm-quantum
 
-> Verified n8n community node for IBM Quantum: build OpenQASM 3 circuits, submit them to real
-> quantum hardware through the Qiskit Runtime REST API on IBM Cloud, and trigger workflows on job
-> completion or failure. 3 nodes (1 action node and 2 polling triggers), 36 operations
-> across 6 resources, zero runtime dependencies, usable as an n8n AI Agent tool.
+> Verified n8n community node for IBM Quantum: build OpenQASM 3 circuits, run them on real quantum
+> hardware through the Qiskit Runtime REST API on IBM Cloud, and start workflows when a job
+> completes or fails. 3 node types (an action node, a polling trigger and a retired trigger kept
+> for old workflows), 36 operations across 6 resources, no runtime dependencies, usable as an n8n
+> AI Agent tool.
 
-Unofficial, community-maintained package by Țugui Dragoș-Constantin; not affiliated with IBM.
-Node type strings for workflow JSON: `n8n-nodes-ibm-quantum.ibmQuantum` (typeVersion 2),
-`n8n-nodes-ibm-quantum.ibmQuantumTrigger`, `n8n-nodes-ibm-quantum.ibmQuantumErrorTrigger`; the
-credential type is `ibmQuantumApi` (IBM Cloud API key, instance CRN, region, API version).
-Key facts that prevent wrong answers: the Qiskit Runtime REST API does not transpile, so real
-hardware runs only ISA circuits, meaning native gates on qubit pairs the backend coupling map
-connects; IBM does not refuse a non-ISA circuit, it queues the job and then fails it, so the fixed
-per-job overhead is spent either way, and an instruction the target cannot run reports code 1517;
-sampler counts are bit-ordered with c[0] as the rightmost bit; job completion is detected by
-polling because IBM exposes no webhooks; the free Open plan allows batch sessions only and gives
-600 seconds of QPU time per 28 days, which a failed job still spends; the per-instance cost limit is
-read and written through IBM Cloud's Resource Controller, a fourth host reached with the same token,
-because the Qiskit Runtime configuration endpoint is deprecated.
+Unofficial, community-maintained package by Țugui Dragoș-Constantin. Not affiliated with IBM.
+
+Type strings for workflow JSON:
+
+- `n8n-nodes-ibm-quantum.ibmQuantum`, the action node, typeVersion 3 (versions 1 and 2 still load)
+- `n8n-nodes-ibm-quantum.ibmQuantumTrigger`, the polling trigger, typeVersion 1
+- `n8n-nodes-ibm-quantum.ibmQuantumErrorTrigger`, the retired error trigger, typeVersion 1, hidden
+  from the panel but still loaded
+- `ibmQuantumApi`, the credential: IBM Cloud API key, instance CRN, region and API version
+
+Facts that prevent wrong answers:
+
+- The Qiskit Runtime REST API does not transpile. Real hardware runs only ISA circuits: native
+  gates, on qubit pairs that the coupling map of the backend connects.
+- IBM does not refuse a circuit that is not ISA. It queues the job and then fails it, so the fixed
+  cost of a job is spent either way. An instruction the target cannot run reports code 1517.
+- Sampler counts are bit-ordered with c[0] as the rightmost bit.
+- Job completion is detected by polling, because IBM offers no webhooks.
+- The free Open plan allows batch sessions only and gives 10 RU per rolling 28 days, the
+  equivalent of 10 minutes of QPU time. A job that fails on a user error, such as a circuit that is
+  not ISA, still spends some of it.
+- The cost limit of an instance is written and read back through the IBM Cloud Resource
+  Controller, a fourth host reached with the same token, because the Qiskit Runtime configuration
+  endpoint is deprecated. Account > Get Configuration still reads that old endpoint. On
+  typeVersion 3 the limit is set in resource units.
 
 ## Docs
 
 - [Complete AI reference](https://raw.githubusercontent.com/TuguiDragos/n8n-nodes-ibm-quantum/main/llms-full.txt): every node, operation, parameter (internal names), output shape, error code and workflow pattern, in one file. Start here.
 - [Contributor guide for AI agents](https://raw.githubusercontent.com/TuguiDragos/n8n-nodes-ibm-quantum/main/AGENTS.md): repository layout, the rules that are not obvious, and what to run before finishing a change
-- [README](https://raw.githubusercontent.com/TuguiDragos/n8n-nodes-ibm-quantum/main/README.md): human-oriented guide with screenshots, transpilation explainer and troubleshooting
-- [Changelog](https://raw.githubusercontent.com/TuguiDragos/n8n-nodes-ibm-quantum/main/CHANGELOG.md): release history, including hardware-verified fixes
+- [README](https://raw.githubusercontent.com/TuguiDragos/n8n-nodes-ibm-quantum/main/README.md): the guide for people, with screenshots, the transpilation explainer and troubleshooting
+- [Changelog](https://raw.githubusercontent.com/TuguiDragos/n8n-nodes-ibm-quantum/main/CHANGELOG.md): release history, including fixes verified on hardware
 
 ## Optional
 
-- [Qiskit Runtime REST API reference](https://quantum.cloud.ibm.com/docs/en/api/qiskit-runtime-rest): the upstream IBM API this node wraps
+- [Qiskit Runtime REST API reference](https://quantum.cloud.ibm.com/docs/en/api/qiskit-runtime-rest): the IBM API this node wraps
 - [IBM Quantum Platform documentation](https://quantum.cloud.ibm.com/docs): backends, primitives, plans and quotas
-- [n8n community nodes installation](https://docs.n8n.io/integrations/community-nodes/installation/): how to install the package in n8n
-- [OpenQASM 3 specification](https://openqasm.com/): the circuit format circuits travel in
+- [n8n community nodes installation](https://docs.n8n.io/integrations/community-nodes/installation-and-management): how to install the package in n8n
+- [OpenQASM 3 specification](https://openqasm.com/): the format circuits travel in
 - [Article: the node is live on npm](https://tuguidragos.com/ibm-quantum-node-for-n8n/): the launch, the n8n verification, and what the three nodes do
-- [Article: running circuits on real IBM hardware from n8n](https://tuguidragos.com/quantum-circuits-ibm-hardware-n8n/): end-to-end Bell state on a real QPU, including transpilation
+- [Article: running circuits on real IBM hardware from n8n](https://tuguidragos.com/quantum-circuits-ibm-hardware-n8n/): a Bell state from start to finish on a real QPU, including transpilation
 - [Article: six defects a real QPU exposed](https://tuguidragos.com/six-defects-verified-n8n-node-ibm-quantum/): what live hardware testing found that unit tests could not
 - [Article: one circuit, two IBM error codes](https://tuguidragos.com/ibm-quantum-error-code-1506-1603/): why the same rejected program returns 1506 or 1603, which of the two names the cause, and what a failed job still costs

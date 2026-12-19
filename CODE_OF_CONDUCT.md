@@ -8,7 +8,7 @@ We are committed to fostering an environment that respects and promotes the dign
 
 ## Encouraged behaviors
 
-Social norms differ, and we all still strive to meet this community's expectations for positive behavior. We also understand that words and actions may be interpreted differently than they were intended, depending on culture, background, or native language.
+Social norms differ, and we all still strive to meet the expectations of this community for positive behavior. We also understand that words and actions may be interpreted differently than they were intended, depending on culture, background, or native language.
 
 With that in mind, we agree to behave mindfully toward each other and act in ways that center our shared values:
 
@@ -26,9 +26,9 @@ Instances, threats, and promotion of the following are violations of this Code o
 
 1. **Harassment.** Violating explicitly expressed boundaries or engaging in unnecessary personal attention after any clear request to stop.
 2. **Character attacks.** Making insulting, demeaning, or pejorative comments directed at a community member or group of people.
-3. **Stereotyping or discrimination.** Characterizing anyone's personality or behavior on the basis of immutable identities or traits.
+3. **Stereotyping or discrimination.** Characterizing the personality or behavior of anyone on the basis of immutable identities or traits.
 4. **Sexualization.** Behaving in a way that would generally be considered inappropriately intimate in the context or purpose of the community.
-5. **Violating confidentiality.** Sharing or acting on someone's personal or private information without their permission.
+5. **Violating confidentiality.** Sharing or acting on the personal or private information of someone without their permission.
 6. **Endangerment.** Causing, encouraging, or threatening violence or other harm toward any person or group.
 7. Behaving in other ways that **threaten the well-being** of our community.
 
@@ -58,7 +58,7 @@ If an investigation finds that this Code of Conduct has been violated, the follo
 | **Temporary suspension** | A pattern that warnings did not address, or a single serious violation | A private warning with conditions for return. | Respecting the suspension, meeting the conditions set for return, and reintegrating with care. |
 | **Permanent ban** | Repeated violations the ladder failed to resolve, or a violation so serious the community cannot be kept safe otherwise | Access to all community spaces and channels is removed. | None is possible at this severity. |
 
-This ladder is a guideline, not a limit on the maintainer's discretion and judgment in the best interests of the community.
+This ladder is a guideline, not a limit on the discretion and judgment of the maintainer in the best interests of the community.
 
 ## Scope
 
@@ -66,8 +66,8 @@ This Code of Conduct applies within all community spaces, and also when an indiv
 
 ## Attribution
 
-Adapted, with modifications, from the [Contributor Covenant, version 3.0](https://www.contributor-covenant.org/version/3/0/). The reporting and enforcement sections were rewritten to describe this project's own process, and the enforcement ladder was reformatted as a table.
+Adapted from the [Contributor Covenant, version 3.0](https://www.contributor-covenant.org/version/3/0/). The wording is edited throughout, the reporting and enforcement sections are rewritten to describe the process of this project, and the enforcement ladder is a table.
 
-Contributor Covenant is stewarded by the [Organization for Ethical Source](https://ethicalsource.dev) and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and this adaptation is shared under the same license. The enforcement ladder was inspired by the work of [Mozilla's code of conduct team](https://github.com/mozilla/inclusion).
+Contributor Covenant is stewarded by the [Organization for Ethical Source](https://ethicalsource.dev) and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and this adaptation is shared under the same license. The enforcement ladder was inspired by the work of [the Mozilla code of conduct team](https://github.com/mozilla/inclusion).
 
 Common questions are answered in the [FAQ](https://www.contributor-covenant.org/faq), translations are collected under [Translations](https://www.contributor-covenant.org/translations), and further enforcement guidance is gathered under [Resources](https://www.contributor-covenant.org/resources).

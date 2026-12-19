@@ -1504,12 +1504,11 @@ export function undefinedGateWarnings(
 }
 
 // id passes both checks above: it is in the device basis and stdgates.inc defines it. Yet a bare
-// `id q[n];` failed every job it appeared in, measured for 0.3.3 on ibm_kingston and
-// ibm_marrakesh, with "the instruction u on qubits (n,) is not supported", while IBM's own docs
-// list id as native. stdgates.inc defines id as U(0, 0, 0), so the likely cause is IBM's importer
-// expanding that definition before the target sees it, not the hardware refusing U. Whether this
-// still happens has not been re-measured, so it is a warning, never a block, and id stays in the
-// basis. The Build palette drops id for the same reason.
+// `id q[n];` failed every job it appeared in, on ibm_kingston and ibm_marrakesh and again on
+// 2026-09-07, with "the instruction u on qubits (n,) is not supported", although IBM lists id as
+// native. stdgates.inc defines id as U(0, 0, 0), so the likely cause is the IBM importer expanding
+// that definition before the target sees it. IBM may fix it, so this stays a warning, never a
+// block, and id stays in the basis. The Build palette drops id for the same reason.
 export function identityGateWarnings(format: string, source: string): string[] {
 	if (format === 'qpy') return [];
 	// Same leading class as OPENQASM3_HEADER, for the reason given there: ^\s* under /m is quadratic.
@@ -2571,10 +2570,10 @@ export const MAX_WORKLOAD_PAGES = 20;
 // node sends the descending sort unless the user picks otherwise.
 const DEFAULT_WORKLOAD_SORT = '-createdAt';
 
-// IBM's paging links are URLs ("...?next=3fe78a36b9aa7f26" in the spec) while the Next Cursor and
-// Previous Cursor filters want the bare token, and nothing said which part to paste. Read it out
-// of the link so one page's output feeds the next request. The token format is IBM's and has not
-// been seen live, so the value is percent-decoded and otherwise handed back exactly as written.
+// The IBM paging links are URLs ("...?next=3fe78a36b9aa7f26" in the spec), while the Next Cursor
+// and Previous Cursor filters want the bare token. Read it out of the link, so the output of one
+// page feeds the next request. The token format belongs to IBM (measured live, it is base64 of a
+// timestamp), so it is percent-decoded and otherwise handed back exactly as written.
 export function cursorFromHref(href: unknown, key: 'next' | 'previous'): string | null {
 	if (typeof href !== 'string') return null;
 	const queryStart = href.indexOf('?');

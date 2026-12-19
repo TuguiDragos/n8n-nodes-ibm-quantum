@@ -9,4 +9,4 @@ Describe what this pull request changes and why.
 - [ ] `npm run format:check` passes
 - [ ] `npm run build` passes
 - [ ] `npm run test:coverage` passes
-- [ ] Tests cover the change where practical
+- [ ] Tests cover every new line, so coverage stays at 100

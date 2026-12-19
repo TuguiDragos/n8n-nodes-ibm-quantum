@@ -21,7 +21,7 @@ const GATE_OPTIONS = [
 	{
 		name: 'CCX / Toffoli',
 		value: 'ccx',
-		description: 'Transpile first: the chip does not implement this two-qubit gate directly',
+		description: 'Transpile first: the chip does not implement this three-qubit gate directly',
 	},
 	{
 		name: 'CNOT / CX',
@@ -102,7 +102,7 @@ const GATE_OPTIONS = [
 		name: 'RZZ',
 		value: 'rzz',
 		description:
-			'Runs as-is on Heron for an angle in (0, pi/2], definition block included; a fractional gate, so no Nighthawk, no gate twirling, no resilience level 2',
+			'Runs as-is on Heron for an angle in [0, pi/2], definition block included; a fractional gate, so no Nighthawk, no gate twirling, no resilience level 2',
 	},
 	{
 		name: 'S',
@@ -231,7 +231,7 @@ export const nodeProperties: INodeProperties[] = [
 				name: 'Get Usage',
 				value: 'getUsage',
 				action: 'Get instance usage and allocation',
-				description: 'Read seconds consumed against the quota for the current period',
+				description: 'Read the resource units consumed against the quota for the current period',
 			},
 			{
 				name: 'Get Usage Analytics',
@@ -264,7 +264,7 @@ export const nodeProperties: INodeProperties[] = [
 				value: 'setCostLimit',
 				action: 'Set the instance cost limit',
 				description:
-					'Cap the QPU seconds this instance may spend, or clear the cap, through the IBM Cloud Resource Controller',
+					'Cap the resource units this instance may spend (seconds on node versions 1 and 2), or clear the cap, through the IBM Cloud Resource Controller',
 			},
 		],
 		default: 'getUsage',
@@ -381,7 +381,7 @@ export const nodeProperties: INodeProperties[] = [
 				name: 'Get Metrics',
 				value: 'getMetrics',
 				action: 'Get timing and usage metrics of a job',
-				description: 'Timestamps, QPU seconds charged and execution time',
+				description: 'Timestamps, the usage IBM charged in resource units, and execution time',
 			},
 			{
 				name: 'Get Results',
@@ -1073,7 +1073,7 @@ export const nodeProperties: INodeProperties[] = [
 		type: 'json',
 		default: '"ZZ"',
 		description:
-			'Quantity the Estimator measures, written as a Pauli string of the letters I, X, Y and Z (one per qubit, e.g. "ZZ"). Provide a single string or a JSON array of strings; each must match the number of qubits in the circuit (the length is validated by IBM at submit time).',
+			'Quantity the Estimator measures, written as a Pauli string of the letters I, X, Y and Z (one per qubit, e.g. "ZZ"). Provide a single string or a JSON array of strings; each must match the number of qubits in the circuit. The node checks only the letters: a length that does not match fails the job after it is queued, with code 1501.',
 		displayOptions: { show: { resource: ['job'], operation: ['submitEstimator'] } },
 	},
 	{

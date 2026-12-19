@@ -166,11 +166,10 @@ describe('noise learner results', () => {
 		});
 	});
 
-	// IBM's spec gives every Executor and NoiseLearnerV3 result the same outline, a `data` array and
-	// no `results` array, so a job submitted from Qiskit under either reads here as a layer of nulls
-	// beside the whole body in `raw`. llms-full.txt says so under "What this package does NOT do";
-	// this holds the parser to it, because the alternative is flagging a body IBM did send as one
-	// with nothing in it to read.
+	// The IBM spec gives Executor and NoiseLearnerV3 results the same outline, a `data` array and no
+	// `results` array. A NoiseLearnerV3 body submitted from Qiskit reads here, with its values in the
+	// flat encoding, as llms-full.txt says under "What this package does NOT do". The alternative is
+	// flagging a body IBM did send as one with nothing in it to read.
 	it.each([
 		[
 			'a NoiseLearnerV3 v0.3',

@@ -20,7 +20,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      description: Node package version, n8n version, and region.
+      description: Package version, n8n version, Node.js version if you host n8n yourself, and region.
     validations:
       required: true
   - type: textarea

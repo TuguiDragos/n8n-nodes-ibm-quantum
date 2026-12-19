@@ -4,34 +4,57 @@ All notable changes to this package are documented in this file.
 
 ## 0.7.0 (unreleased)
 
-**In short.** The node moves onto n8n 3 and onto what IBM changed since 0.6.1. Node version 3,
-now the default, sets the cost limit in resource units, the unit IBM has billed in since November
-2026. Three options fields refuse a value their dropdown does not offer. The toolchain is the one
-n8n 3 ships, CI runs on Node 26 LTS, every Dependabot pull request can install again, and the
-retired website is gone.
+**In short.** The node moves to n8n 3 and follows what IBM changed since 0.6.1. Node version 3, now
+the default, sets the cost limit in resource units, the unit IBM has billed in since November 2026.
+Group By, Twirling Strategy and the Trigger On field of both triggers refuse a value their dropdown
+does not offer. The toolchain moves to the n8n 3 line, on the ruleset the verification scanner
+uses. CI runs on Node 26 LTS, every Dependabot pull request installs again, and the retired website
+is gone. The documentation is rewritten in plainer English and checked against the code and the
+current IBM and n8n documentation, claim by claim.
 
 ### Added
 
 - **Node version 3: Set Cost Limit in resource units.** **Cost Limit (RU)**, `instanceLimitRu`,
   takes any number above 0, default 10, the RU equivalent of the 10 minutes an Open plan instance
-  starts with. It is sent as `instance_limit_ru` alone and read back as `instanceLimitRu`, and
-  Clear Limit sends `instance_limit_ru: null`. IBM deprecated `instance_limit_seconds`, refuses a
-  request carrying both fields and says not to convert between them, so versions 1 and 2 keep
-  **Cost Limit (Seconds)** and `instanceLimitSeconds`. `sessionMode` shows on versions 2 and 3.
+  starts with.
+  - It is sent as `instance_limit_ru` alone and read back as `instanceLimitRu`. Clear Limit sends
+    `instance_limit_ru: null`.
+  - IBM deprecated `instance_limit_seconds`, refuses a request that carries both fields, and says
+    not to convert between them. So versions 1 and 2 keep **Cost Limit (Seconds)** and
+    `instanceLimitSeconds`.
+  - `sessionMode` shows on versions 2 and 3.
 
 ### Changed
 
-- **Group By**, the noise learner **Twirling Strategy** and both **Trigger On** fields refuse a
-  value their dropdown does not offer, before any request; an empty value keeps the default. An
-  unknown Trigger On used to leave a trigger that never fired, or one that fired on every failure.
+- **Group By**, the noise learner **Twirling Strategy** and the **Trigger On** field of both
+  triggers refuse a value their dropdown does not offer, before any request. An empty value keeps
+  the default. An unknown Trigger On used to leave a trigger that never fired, or one that fired on
+  every failure.
 - The **QPY Circuit** field says that IBM has refused QPY older than version 13, which Qiskit 1.3
   introduced, since November 2026.
-- README and llms-full.txt read usage from the `_ru` fields and `usage.value`. llms-full.txt lists
-  `ibm_marrakesh` as retired on 2026-12-15 and adds `ibm_chicago`, a second Nighthawk r2.
+- The texts in the node panel follow resource units as well: Get Usage, Get Metrics and Set Cost
+  Limit no longer speak of seconds alone. The Observables field no longer says that IBM checks the
+  length at submit time, since a mismatch fails the job after it is queued, with code 1501. The RZZ
+  gate gives its angle range as [0, pi/2], and CCX is called a three-qubit gate.
+- The documentation is rewritten. README, llms.txt, llms-full.txt, AGENTS, CONTRIBUTING, SECURITY,
+  TESTING and the Code of Conduct use shorter sentences, lists and tables, and no apostrophes. Every
+  claim was checked against the code and against the current IBM and n8n documentation, and the
+  outdated ones are fixed:
+  - usage is read from the `_ru` fields and from `usage.value`;
+  - `ibm_marrakesh` is listed as retired on 2026-12-15, and `ibm_chicago` joins `ibm_phoenix` as a
+    Nighthawk r2;
+  - the README documents node version 3 and the `rzz` range [0, pi/2];
+  - a circuit that is not ISA is described as queued and then failed, not refused at submit;
+  - on n8n 3 the package installs from the nodes panel, since installing by name from Settings
+    needs unverified packages;
+  - the Open plan allowance is given in resource units, 10 RU per 28 days;
+  - a batch is described as jobs scheduled together, which may run in parallel and out of order.
+- The README shows four badges instead of seven: verified n8n community node, npm, CI and
+  Node 26 LTS, which now links to the version table under Install.
 - The docs follow n8n 3: Node 26 LTS for n8n 3.6 and later, unverified community packages off by
   default, a pinned version and checksum for installs through `N8N_COMMUNITY_PACKAGES`, local
   development through the Docker image, and `npm view n8n-workflow@stable version` in place of
-  `npm view n8n`, which stays at the last 2.x release now that n8n is no longer on npm.
+  `npm view n8n`, which shows only the 2.x line now that n8n 3 is not on npm.
 
 ### Removed
 
@@ -40,12 +63,13 @@ retired website is gone.
 
 ### Dependencies
 
-- `n8n-workflow` 2.42.2 to 3.6.2, the version n8n 3.6.8 ships; `@n8n/node-cli` 0.51.3 to 1.7.3 and
-  the community nodes ruleset 0.35.0 to 1.7.1, the line the verification scanner uses; vitest and its coverage 5.1.2, prettier 3.10.3,
-  typescript-eslint 8.76.0, @types/node 26.6.12 and globals 17.15.0. eslint stays at 9.29.0, which
-  the ruleset requires exactly, and TypeScript at 6.0.3, since typescript-eslint stops below 6.1.
+- `n8n-workflow` 2.42.2 to 3.6.2, the version n8n 3.6.8 ships. `@n8n/node-cli` 0.51.3 to 1.7.3, and
+  the community nodes ruleset 0.35.0 to 1.7.1, the line the verification scanner uses. vitest and
+  its coverage 5.1.2, prettier 3.10.3, typescript-eslint 8.76.0, @types/node 26.6.12 and globals
+  17.15.0. eslint stays at 9.29.0, which the ruleset requires exactly, and TypeScript at 6.0.3,
+  since typescript-eslint stops below 6.1.
 - The lockfile carries the fixed vite 8.4.4, cross-spawn 7.1.2, undici 7.30.5, follow-redirects
-  1.16.3, handlebars 4.7.10 and qs 6.17.1, which close 13 of the 14 Dependabot alerts open before
+  1.16.3, handlebars 4.7.10 and qs 6.17.1. They close 13 of the 14 Dependabot alerts open before,
   and the qs one opened after. `npm audit` goes from 43 findings, 4 critical, to 33, none critical:
   10 advisories on 6 packages, every one behind a pin in the n8n tools or in `n8n-workflow`, which
   SECURITY.md lists. The four alerts left, on css-what, glob and minimatch, wait on n8n.
@@ -54,8 +78,8 @@ retired website is gone.
 
 ### Testing
 
-- `npm run lint`, `npx --no -- n8n-node lint`, `npm run format:check`, `npm run build` and `npm
-  run test:coverage` pass: 1181 tests in 25 files, 100 for statements, branches, functions and
+- `npm run lint`, `npx --no -- n8n-node lint`, `npm run format:check`, `npm run build` and
+  `npm run test:coverage` pass: 1181 tests in 25 files, 100 for statements, branches, functions and
   lines, on Node 24 and 26, and in a node:22 container with npm 11 at the path GitHub Actions uses.
 - Live on n8n 3.6.8, recorded in TESTING.md: the published 0.6.1 installed from the verified
   listing, its four node types and the credential registered, the connection test passed, and all
