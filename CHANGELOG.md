@@ -2,7 +2,7 @@
 
 All notable changes to this package are documented in this file.
 
-## 0.7.0 (unreleased)
+## 0.7.0 (2026-12-19)
 
 **In short.** The node moves to n8n 3 and follows what IBM changed since 0.6.1. Node version 3, now
 the default, sets the cost limit in resource units, the unit IBM has billed in since November 2026.
