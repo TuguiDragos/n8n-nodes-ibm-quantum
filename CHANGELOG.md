@@ -1227,7 +1227,7 @@ tests.
   four upgrades in this list leave `dist` byte identical as well, measured by hashing every built
   file before and after.
 
-## 0.5.0 (2026-08-21)
+## 0.5.0 (2026-08-22)
 
 
 ### Added
@@ -2207,6 +2207,6 @@ community package. All 24 operations were exercised on live infrastructure.
 
 - 20 new unit tests covering every fix and feature above; 140 total.
 
-## 0.1.1 (2025)
+## 0.1.1 (2026-06-28)
 
 - Initial published release: Backend, Circuit, Job, Session and Account resources, plus the IBM Quantum Trigger and IBM Quantum Error Trigger polling nodes.

@@ -12,9 +12,9 @@ import { fileURLToPath } from 'node:url';
 
 // Every section heads with the version and a parenthesis. The version is taken as written, so a
 // prerelease suffix heads a section as readily as `X.Y.Z`. The date rule is positive, so anything
-// that is not a date stops the publish, whatever word stands in for one; 0.1.1 carries the year
-// alone. The suite parses the real file with this same expression, so a `##` heading it cannot
-// read fails the build rather than waiting to fail the publish.
+// that is not a date stops the publish, whatever word stands in for one. A bare year passes too.
+// The suite parses the real file with this same expression, so a `##` heading it cannot read
+// fails the build rather than waiting to fail the publish.
 export const HEADING = /^## (\S+) \(([^)]*)\)$/gm;
 export const RELEASE_DATE = /^\d{4}(-\d{2}-\d{2})?$/;
 

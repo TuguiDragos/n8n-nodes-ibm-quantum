@@ -269,8 +269,8 @@ names an operation the UI no longer has.
 ## Releasing
 
 - **Date the section for this version in `CHANGELOG.md` before you tag:** `## X.Y.Z (YYYY-MM-DD)`,
-  the shape 0.2.2 through 0.6.1 carry. The guard also takes a bare year, which is all 0.1.1 has, and
-  it takes a prerelease version. `prepublishOnly` runs `scripts/release-guard.mjs` first. It reads
+  the shape every released section carries. The guard also takes a bare year and a prerelease
+  version. `prepublishOnly` runs `scripts/release-guard.mjs` first. It reads
   the heading for the version `package.json` declares and stops the publish while it holds anything
   but a date, so a section still marked `(unreleased)` fails the release instead of shipping inside
   it. The date itself is yours to write: nothing writes it for you.
