@@ -157,7 +157,9 @@ also does more than lint:
 The script pipes the scanner into `scripts/scan-verdict.mjs`, which passes its output through and
 exits 1 on anything that is not a pass. Releases of the scanner before 1.2.0 exited 0 even on a
 failed scan. Since 1.2.0 a failed check exits 2 and an incomplete scan exits 1, but a pipe keeps only
-the exit code of its last command, so the verdict of `scan-verdict.mjs` is what counts.
+the exit code of its last command, so the verdict of `scan-verdict.mjs` is what counts. The
+script also counts the lint warnings the scanner prints. They never fail a scan, but a later ruleset
+may turn them into errors, so on GitHub Actions the count becomes an annotation on the run.
 
 The scan also runs every month in `scan.yml`, against whichever ruleset is current at that moment,
 not the one this repository pins. The n8n verification ruleset changes independently of this

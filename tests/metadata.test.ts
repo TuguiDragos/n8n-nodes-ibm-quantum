@@ -94,9 +94,9 @@ describe('the toolchain scope', () => {
 		}
 	});
 
-	// @n8n/scan-community-package prints its verdict and then exits 0 whether the package passed or
-	// failed, so calling it directly leaves the scheduled scan green on a failed scan, which is the
-	// surprise the workflow exists to prevent.
+	// Releases of @n8n/scan-community-package before 1.2.0 exited 0 whether the package passed or
+	// failed, and the pipe drops the exit code of later ones, so the verdict it prints is what gates
+	// the scheduled scan. Calling the scanner directly would bring back a green run on a failed scan.
 	it('gates both scan invocations on the verdict the scanner prints, not on its exit code', () => {
 		expect(PACKAGE.scripts.scan).toContain('| node scripts/scan-verdict.mjs');
 		expect(scanWorkflow).toContain('- run: npm run scan');

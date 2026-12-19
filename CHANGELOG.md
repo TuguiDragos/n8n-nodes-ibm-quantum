@@ -91,6 +91,11 @@ current IBM and n8n documentation, claim by claim.
   SECURITY.md lists. The four alerts left, on css-what, glob and minimatch, wait on n8n.
 - CI installs npm 11 on every Node version, so a lockfile written by npm 11, a Dependabot one
   included, installs on Node 22 too. CI runs on Node 22, 24 and 26, and publish and scan on 26.
+- `package.json` names npm 11.21.3 as its `packageManager`. Dependabot runs npm through Corepack
+  and honors that field, so its lockfiles come from npm 11 like the ones CI installs, and not from
+  the npm 12 its image carries.
+- The scheduled scan counts the lint warnings the scanner prints and shows them as an annotation
+  on the run. Warnings never fail a scan, so nobody saw them before.
 
 ### Testing
 

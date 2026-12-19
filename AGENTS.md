@@ -200,8 +200,10 @@ Controller.
   too.
   - Write the lockfile with npm 11 and nothing else.
   - Keep the pin at 11, not latest: Node 26 ships npm 11, and npm 12 is a new major that could split
-    the lockfile again. The Dependabot image has carried npm 12 since October 2026, so watch its
-    lockfiles for a new split.
+    the lockfile again.
+  - `packageManager` in `package.json` names npm 11.21.3. The Dependabot image carries npm 12, but
+    it runs npm through Corepack and honors that field, so its lockfiles come from npm 11 too. Keep
+    the field and the CI step on the same major.
   - The same split showed up the other way round before 0.3.3 was tagged, when a lockfile npm 10
     wrote lacked the platform binaries npm 11 expects.
 
@@ -215,7 +217,8 @@ Controller.
   pipes it into `scripts/scan-verdict.mjs`, and a pipe keeps only the exit code of its last command.
   That script fails unless the scanner printed its own pass line, and `scan.yml` runs
   `npm run scan`, not the scanner. Keep it that way: the pass line is the one signal that has held
-  across releases.
+  across releases. The same script counts the lint warnings the scanner prints, which never fail a
+  scan, and on GitHub Actions turns the count into an annotation on the run.
 
 - **Tests and scripts are linted and formatted too.** `tests/` runs under the community-nodes
   ruleset plus the eslint and typescript-eslint recommended sets, `scripts/` under the eslint

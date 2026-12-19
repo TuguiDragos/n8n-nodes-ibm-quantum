@@ -1111,7 +1111,7 @@ the official scanner every month and on demand. `npm run scan` pipes the scanner
 `scripts/scan-verdict.mjs`, which fails on anything that is not a pass. Releases of the scanner before
 1.2.0 exited 0 even on a failed scan, and a pipe keeps only the exit code of its last command, so
 the verdict is what counts. The scheduled job runs that same command, so a failed scan turns the run
-red.
+red, and the lint warnings the scanner prints, which never fail a scan, show up as an annotation.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md) for the full
 workflow, [AGENTS.md](AGENTS.md) if you point an AI coding agent at this repository,
